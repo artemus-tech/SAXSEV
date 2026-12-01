@@ -85,9 +85,11 @@ class PerceptCriteria:
 
     def check_impmin(self, fi, fi_nonnegative):
         """
-        IMPMIN
+        IMPMIN = (Phi_plus - Phi) / Phi, eq. (9) of the SAXSEV 2.1 paper
+        (NTV ITMO 2015, 15(2), 267-274): Phi_plus is computed with the negative
+        values of f replaced by zeros
         """
-        return fi_nonnegative-fi
+        return (fi_nonnegative-fi)/fi
 
 
     def check_discrp(self, fi1, fi0):
