@@ -80,7 +80,7 @@ class VFDF(SingleBody):
     def restore_cil(self,epsilon):    
         """restore distribution using cilindr particle form factor"""
         VFactor=np.pi/4.0*(24.0/(3.0+2*epsilon**2))**1.5
-        self.k_matrix = epsilon*np.mat([VFactor*self.rg**3*np.array(self.get_scat_intens_from_cil(epsilon)) for self.rg in self.rg_arr]).T 
+        self.k_matrix = epsilon*np.mat([VFactor*self.rg**3*np.array(self.get_scat_intens_from_cil(epsilon))[:,0] for self.rg in self.rg_arr]).T 
         self.k_matrix = self.__coef_addon(self.k_matrix)
         self.sigma = self.delta/np.power(self.intens_ambiguity, 2)
         self.b_matrix = self.k_matrix.T * self.sigma * self.k_matrix
