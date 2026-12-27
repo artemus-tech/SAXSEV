@@ -7,7 +7,7 @@ rem   1. Ищет conda (Miniforge, Miniconda или Anaconda). Если не н
 rem      установщик Miniforge с github.com и ставит его в папку пользователя
 rem      (%USERPROFILE%\miniforge3) - без прав администратора и без изменения PATH.
 rem   2. Создаёт (или обновляет) отдельное окружение saxsev3: Python 3.8 и закреплённые
-rem      версии библиотек из файла environment-py38.yml рядом с этим файлом.
+rem      версии библиотек (вместе с PyQt5) из файла environment-py38.yml рядом с этим файлом.
 rem   3. Создаёт run_saxsev3.bat (запуск мастера) и ярлык "SAXSEV 3" на рабочем столе.
 rem  Повторный запуск безопасен: уже сделанные шаги просто проверяются.
 rem =============================================================================
@@ -58,7 +58,7 @@ if not exist "%CONDA_ROOT%\envs\%ENV_NAME%\pythonw.exe" (
     pause
     exit /b 1
 )
-"%CONDA_ROOT%\envs\%ENV_NAME%\python.exe" -c "import numpy, scipy, matplotlib, tkinter; print('проверка библиотек: numpy', numpy.__version__, 'scipy', scipy.__version__, 'matplotlib', matplotlib.__version__)"
+"%CONDA_ROOT%\envs\%ENV_NAME%\python.exe" -c "import numpy, scipy, matplotlib; from PyQt5 import QtCore, QtWidgets; print('проверка библиотек: numpy', numpy.__version__, 'scipy', scipy.__version__, 'matplotlib', matplotlib.__version__, 'PyQt5', QtCore.PYQT_VERSION_STR)"
 if errorlevel 1 (
     echo Ошибка: библиотеки не импортируются.
     pause
