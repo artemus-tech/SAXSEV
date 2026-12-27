@@ -1,0 +1,11 @@
+# Окружение SAXSEV 3 (Python 3.8, как требуется), канал conda-forge.
+# Версии закреплены — те же, на которых проверена программа.
+name: saxsev3
+channels:
+  - conda-forge
+dependencies:
+  - python=3.8
+  - numpy=1.24.4
+  - scipy=1.10.1
+  - matplotlib-base=3.5.3
+  - tk
