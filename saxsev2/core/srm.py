@@ -89,7 +89,14 @@ class SRM(object):
             c = cho_factor(A, lower=False, check_finite=False)
             return cho_solve(c, self._eye, check_finite=False)
         except (LinAlgError, ValueError):
-            return np.linalg.inv(A)
+            try:
+                return np.linalg.inv(A)
+            except LinAlgError:
+                # A вырождена в машинной точности (крайне малое alpha). Старые numpy (Python 3.8)
+                # возвращают здесь из inv бессмысленное решение, новые (Python 3.14) останавливают
+                # весь расчёт; псевдообратная даёт такое же бессмысленное решение без остановки,
+                # и перебор alpha идёт дальше. Где inv работает, ничего не меняется.
+                return np.linalg.pinv(A, hermitian=True)
 
     def solve(self, alpha):
         """Решение и все показатели при данном alpha."""
