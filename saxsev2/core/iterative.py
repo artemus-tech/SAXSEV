@@ -22,18 +22,41 @@
 последовательных результатов (норма (29)); при tol > 0 расчёт останавливается,
 когда оно меньше tol.
 
-Погрешности S_j для I_iter: в [КС2022] о них ничего не сказано. По умолчанию
-sigma_mode="sqrt" — S_j = sqrt(I_iter), как в старой программе
-(VFDF(..., np.sqrt(iterationIntens[:,1]))) и как следует из соглашения S_j = sqrt(I_j)
-[КС2012, раздел 5]; "scaled" — S_j / S^(i)(q_j) (исходная погрешность, делённая на тот
-же множитель, что и интенсивность). На модельных данных [КС2022] оба варианта дают
-отклонения, различающиеся не больше чем на 0.5 процентного пункта.
+Погрешности для I_iter: в [КС2022] о них ничего не сказано. Пусть S_j — погрешности исходной
+интенсивности (столбец файла или sqrt|I_src|). Варианты (sigma_mode, функция iter_sigma):
+  "scaled" — S_j / S^(i)(q_j) (по умолчанию): исходная погрешность, делённая на тот же множитель,
+             что и интенсивность в (7). Это точный перенос погрешности: при делении данных на S
+             шум делится на то же S. Тогда решение по I_iter — то же самое, что подгонка исходных
+             данных с их погрешностями моделью S·I_0: (I_iter − I_0)/(S_j/S) = (I_src − S·I_0)/S_j,
+             и Phi, Phi_+, IMPMIN значат то же, что без итераций (Phi ~ 1 со слайда не меняет смысла);
+  "source" — S_j без изменений;
+  "sqrt"   — sqrt|I_iter|, как в SAXSEV 2.1 (VFDF(..., np.sqrt(iterationIntens[:,1])) в fbrowser.py)
+             и как следует из соглашения S_j = sqrt(I_j) [КС2012, раздел 5].
+Где S < 1 (малые q, сильная интерференция): source < sqrt < scaled; при S_j = sqrt(I_src)
+sqrt|I_iter| = (S_j/S)·sqrt(S), то есть "sqrt" занижает шум I_iter в 1/sqrt(S) раз, а "source" —
+в 1/S раз.
+При усреднении погрешности не усредняются: усредняется f, по среднему f считается свой S^(i),
+а по нему I_iter и погрешности следующего шага — по тому же правилу.
 """
 import numpy as np
 
 from .srm import SRM
 from .grids import rel_deviation
 from .py_vrij import structure_factor
+
+SIGMA_MODES = ("scaled", "source", "sqrt")
+
+
+def iter_sigma(sigma_src, J_it, S, mode="scaled"):
+    """Погрешности для I_iter = I_src/S по правилу mode (см. описание модуля):
+    "scaled" — sigma_src/S, "source" — sigma_src, "sqrt" — sqrt|I_iter|."""
+    if mode == "scaled":
+        return np.asarray(sigma_src, dtype=float) / S
+    if mode == "source":
+        return np.array(sigma_src, dtype=float)
+    if mode == "sqrt":
+        return np.sqrt(np.abs(J_it))
+    raise ValueError("неизвестный способ погрешностей I_iter: %r (возможны: %s)" % (mode, ", ".join(SIGMA_MODES)))
 
 
 class IterStep(object):
@@ -77,7 +100,7 @@ def scan_iterated(q, J_src, sigma_src, rg, K, Om, alphas, phi, progress=None, **
 
 
 def iterate(q, J_src, sigma_src, rg, K, Om, alpha, phi, n_iter=4, n_avg=4, n_cycles=3,
-            tol=0.0, s_norm="paper", sigma_mode="sqrt", average=True, progress=None):
+            tol=0.0, s_norm="paper", sigma_mode="scaled", average=True, progress=None):
     """Итерационная процедура; возвращает список шагов IterStep (шаг 0 — нулевое приближение)."""
     q = np.asarray(q, dtype=float)
     J_src = np.asarray(J_src, dtype=float)
@@ -102,7 +125,7 @@ def iterate(q, J_src, sigma_src, rg, K, Om, alpha, phi, n_iter=4, n_avg=4, n_cyc
             number += 1
             S = structure_factor(q, rg, f_cur, phi, norm=s_norm)
             J_it = J_src / S
-            sig_it = sigma_src / S if sigma_mode == "scaled" else np.sqrt(np.abs(J_it))
+            sig_it = iter_sigma(sigma_src, J_it, S, sigma_mode)
             s = srm_step(J_it, sig_it)
             st = IterStep()
             st.number, st.kind = number, "iter"

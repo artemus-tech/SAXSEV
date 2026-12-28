@@ -600,13 +600,15 @@ class StepIter(Step):
                                   values=["как в статье: S = I/I₀", "как в SAXSEV: делить на среднее по 5 последним q"])
         self.snorm.current(0 if c.get("iterative", "s_norm").strip() == "paper" else 1)
         self.snorm.pack(side=tk.LEFT, padx=4)
-        ttk.Label(row2, text="погрешности I_iter:").pack(side=tk.LEFT, padx=(10, 2))
-        self.smode = ttk.Combobox(row2, state="readonly", width=30,
-                                  values=["√I_iter (как в SAXSEV)", "S/S(q)"])
-        self.smode.current(0 if c.get("iterative", "sigma_mode").strip() == "sqrt" else 1)
-        self.smode.pack(side=tk.LEFT)
         self.run_btn = ttk.Button(row2, text="Запустить итерации", command=self.run)
         self.run_btn.pack(side=tk.LEFT, padx=10)
+        row3 = ttk.Frame(self.body)
+        row3.pack(fill=tk.X, pady=(0, 4))
+        ttk.Label(row3, text="погрешности I_iter:").pack(side=tk.LEFT)
+        self.smode = ttk.Combobox(row3, state="readonly", width=58, values=list(CFG.SIGMA_MODE_TEXT))
+        v = c.get("iterative", "sigma_mode").strip()
+        self.smode.current(CFG.SIGMA_MODE_KEYS.index(v) if v in CFG.SIGMA_MODE_KEYS else 0)
+        self.smode.pack(side=tk.LEFT, padx=4)
         self.plot = PlotPanel(self.body, (10, 5.5))
         self.plot.pack(fill=tk.BOTH, expand=True)
 
@@ -630,7 +632,7 @@ class StepIter(Step):
                 c.set("iterative", key, str(int(ffloat(self.v[key].get(), key, 1, 1000))))
             c.set("iterative", "tol", repr(ffloat(self.v["tol"].get(), "tol", 0, 1)))
             c.set("iterative", "s_norm", "paper" if self.snorm.current() == 0 else "tail5")
-            c.set("iterative", "sigma_mode", "sqrt" if self.smode.current() == 0 else "scaled")
+            c.set("iterative", "sigma_mode", CFG.SIGMA_MODE_KEYS[self.smode.current()])
         except ValueError as exc:
             messagebox.showerror("Итерации", str(exc))
             return

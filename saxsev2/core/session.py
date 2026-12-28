@@ -19,7 +19,7 @@ from .kernel import kernel
 from .models import MODELS, schulz_zimm, lognormal, intensity_exact, add_noise
 from .srm import SRM, omega_matrix, alpha_grid
 from .surface import specific_surface
-from .iterative import iterate
+from .iterative import iterate, iter_sigma
 from .interference import autoselect_interference
 from .shapes import SHAPES, SHAPE_NAMES
 from .legacy import kernel_legacy
@@ -134,7 +134,8 @@ class Session(object):
     def _rule_text(self, section, key):
         """Описание выбранного правила словами (для отчёта)."""
         keys, texts = {"layout_rule": (CFG.LAYOUT_RULE_KEYS, CFG.LAYOUT_RULE_TEXT),
-                       "prefer": (CFG.PREFER_KEYS, CFG.PREFER_TEXT)}[key]
+                       "prefer": (CFG.PREFER_KEYS, CFG.PREFER_TEXT),
+                       "sigma_mode": (CFG.SIGMA_MODE_KEYS, CFG.SIGMA_MODE_TEXT)}[key]
         v = self.cfg.get(section, key).strip()
         return texts[keys.index(v)] if v in keys else v
 
@@ -235,7 +236,7 @@ class Session(object):
             from .py_vrij import structure_factor
             S = structure_factor(d.q, g.rg, steps[-1].fpos, phi, norm=kw["s_norm"])
             J_corr = d.I / S
-            sig_corr = np.sqrt(np.abs(J_corr)) if kw["sigma_mode"] == "sqrt" else d.sigma / S
+            sig_corr = iter_sigma(d.sigma, J_corr, S, kw["sigma_mode"])
             self.auto2 = self._autoselect(J_corr, sig_corr, c.getboolean("grid", "search_range"), progress)
             g2 = self.auto2.chosen
             steps2 = iterate(d.q, d.I, d.sigma, g2.rg, g2.srm.K, g2.srm.Om, g2.infl.alpha, phi,
@@ -336,7 +337,7 @@ class Session(object):
             lines += ["", "Предупреждения:"] + ["  - " + w for w in self.auto.warnings]
         if self.iter_steps:
             lines += ["", "Итерации (phi = %s, структурный фактор: %s, погрешности: %s):" % (
-                self.cfg.get("iterative", "phi"), self.cfg.get("iterative", "s_norm"), self.cfg.get("iterative", "sigma_mode"))]
+                self.cfg.get("iterative", "phi"), self.cfg.get("iterative", "s_norm"), self._rule_text("iterative", "sigma_mode"))]
             if self.ifr is not None:
                 cr = self.ifr.chosen_range
                 lines.append("  сетка выбрана самосогласованно: диапазон %.4g ... %.4g нм проверен по своей исправленной "
