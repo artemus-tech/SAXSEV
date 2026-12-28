@@ -36,6 +36,9 @@ from .grids import make_grid, grid_label
 from .kernel import kernel
 from .srm import SRM, omega_matrix, alpha_grid
 from .inflection import find_inflection
+from . import log as _log
+
+LOG = _log.get("autoselect")
 
 DEFAULT_LAYOUTS = (("log", None), ("lin", None), ("pow", 0.5), ("pow", 0.75),
                    ("pow", 1.5), ("pow", 2.0), ("pow", 3.0))
@@ -82,7 +85,7 @@ def evaluate_grid(gr, q, J, sigma, shape, eps, alphas, quad="spline", errdev_k=2
     """Кривые Phi, Phi_+, X, перегиб и решение в нём для одной сетки."""
     if K is None:
         K = kernel(q, gr.rg, shape, eps, quad=quad)
-    srm = SRM(K, J, sigma, omega_matrix(gr.rg), errdev_k=errdev_k)
+    srm = SRM(K, J, sigma, omega_matrix(gr.rg), errdev_k=errdev_k, label="сетка " + gr.label)
     gr.curves = srm.scan(alphas, keep_f=keep_f)
     gr.infl = find_inflection(alphas, gr.curves["X"], gr.curves["phi"], rise_slope=rise_slope)
     gr.sol = srm.solve(gr.infl.alpha)
@@ -120,6 +123,11 @@ def judge(gr, phi_range=(0.5, 2.0), impmin_max=0.05, edge_frac=0.05):
                     (0.0 if gr.infl.kind == "inflection" else 0.5))
     gr.reasons = reasons
     gr.valid = not reasons
+    LOG.debug("%s: %s; alpha = %.4g (%s, чёткость %.3f), Phi = %.4g, IMPMIN = %.4g, f_+ на краях %.1f%% / %.1f%%, "
+              "мера нарушений %.3f%s", gr.label, "годна" if gr.valid else "не годна", gr.sol.alpha,
+              "перегиб X" if gr.infl.kind == "inflection" else "плечо X (перегиба нет)", gr.infl.clarity,
+              gr.sol.phi, gr.sol.impmin, 100 * gr.edge_lo, 100 * gr.edge_hi, gr.violation,
+              ("; причины: " + "; ".join(reasons)) if reasons else "")
     return gr.valid
 
 
@@ -228,6 +236,15 @@ def autoselect(q, J, sigma, shape, eps, rg_min, rg_max, ms=DEFAULT_MS, layouts=D
     """
     if alphas is None:
         alphas = alpha_grid(-10, 10, 10)
+    LOG.info("автовыбор: форма %s, eps = %g; %d точек, q = %s нм^-1; диапазон Rg %.4g … %.4g нм%s; M = %s; "
+             "расстановки: %s; правило расстановок %s, среди годных — %s; условия слайда: Phi в [%g, %g], "
+             "IMPMIN <= %g, f_+ на краях <= %s; alpha: %d значений, %s; интегрирование по Rg: %s",
+             shape, eps, np.size(q), _log.fmt_range(q), rg_min, rg_max,
+             ("; перебор диапазонов: Rg_min x%g, Rg_max /%g, %d узлов" % (range_factor, range_factor_max, range_m))
+             if search_range else " (без перебора диапазонов)", list(ms),
+             ", ".join(grid_label(k_, p_, 0).split(",")[0] for k_, p_ in layouts), layout_rule, prefer,
+             phi_range[0], phi_range[1], impmin_max, "—" if edge_frac is None else "%g" % edge_frac,
+             np.size(alphas), _log.fmt_range(alphas), quad)
     warnings = []
     ranges = []
     if search_range:
@@ -247,6 +264,16 @@ def autoselect(q, J, sigma, shape, eps, rg_min, rg_max, ms=DEFAULT_MS, layouts=D
             k, w = choose(ranges, tie, prefer_small_m=False)
         warnings += ["диапазон: " + s for s in w]
         rg_min, rg_max = float(ranges[k].rg[0]), float(ranges[k].rg[-1])
+        n_valid = sum(1 for g in ranges if g.valid)
+        cr = ranges[k]
+        LOG.info("перебор диапазонов: %d пар, условия слайда выполнены у %d; выбран %.4g … %.4g нм (правило «%s»): "
+                 "alpha = %.4g, Phi = %.4g, IMPMIN = %.4g, чёткость перегиба %.3f, f_+ на краях %.1f%% / %.1f%%",
+                 len(ranges), n_valid, rg_min, rg_max, range_rule, cr.sol.alpha, cr.sol.phi, cr.sol.impmin,
+                 cr.infl.clarity, 100 * cr.edge_lo, 100 * cr.edge_hi)
+        if not cr.valid:
+            LOG.warning("ни одна пара [Rg_min, Rg_max] не прошла все условия слайда: взят диапазон, где они нарушены "
+                        "меньше всего (мера %.3f). Его нарушения: %s. Это «запасной» выбор — результат проверьте "
+                        "по графикам Phi, Phi_+, X и по краям f_+.", cr.violation, "; ".join(cr.reasons))
     done = len(ranges)
     grids = candidate_grids(rg_min, rg_max, ms, layouts)
     for i, gr in enumerate(grids):
@@ -258,4 +285,19 @@ def autoselect(q, J, sigma, shape, eps, rg_min, rg_max, ms=DEFAULT_MS, layouts=D
     res = AutoResult(grids, grids[k], warnings + w)
     res.ranges = ranges
     res.rg_range = (rg_min, rg_max)
+    g = grids[k]
+    LOG.info("сетки в диапазоне: %d, годных %d; выбрана %s: alpha = %.4g (%s, чёткость %.3f), Phi = %.4g, "
+             "Phi_+ = %.4g, IMPMIN = %.4g, f_+ на краях %.1f%% / %.1f%%", len(grids),
+             sum(1 for x in grids if x.valid), g.label, g.sol.alpha,
+             "перегиб X" if g.infl.kind == "inflection" else "плечо X", g.infl.clarity, g.sol.phi, g.sol.phi_pos,
+             g.sol.impmin, 100 * g.edge_lo, 100 * g.edge_hi)
+    if not g.valid:
+        LOG.warning("выбранная сетка не проходит условия слайда (%s): взята сетка с наименьшей мерой нарушений "
+                    "(%.3f) — это «запасной» выбор, результат сомнителен", "; ".join(g.reasons), g.violation)
+    a_all = np.asarray(alphas, dtype=float)
+    if g.sol.alpha <= a_all.min() * 1.0001 or g.sol.alpha >= a_all.max() / 1.0001:
+        LOG.warning("СПОРНО: выбранное alpha = %.4g на краю сетки alpha (%s) — перегиб X внутри сетки не найден; "
+                    "расширьте сетку alpha в настройках", g.sol.alpha, _log.fmt_range(a_all))
+    for s in res.warnings:
+        LOG.warning("автовыбор: %s", s)
     return res
