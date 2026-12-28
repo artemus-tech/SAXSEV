@@ -43,8 +43,17 @@ import numpy as np
 from .srm import SRM
 from .grids import rel_deviation
 from .py_vrij import structure_factor
+from . import log as _log
 
+LOG = _log.get("iterative")
 SIGMA_MODES = ("scaled", "source", "sqrt")
+SIGMA_NOTES = {
+    "scaled": "S_j/S(q): точный перенос погрешности, Phi ~ 1 сохраняет смысл",
+    "source": "СПОРНО: погрешности исходной I без деления на S — где S < 1, шум I_iter = I/S занижен в 1/S раз, "
+              "точки малых q получают слишком большой вес, Phi по I_iter не сравнима с 1",
+    "sqrt": "СПОРНО: sqrt|I_iter|, как в SAXSEV 2.1 — где S < 1, шум I_iter занижен в 1/sqrt(S) раз "
+            "(при S_j = sqrt(I)), а погрешности из файла не используются вовсе",
+}
 
 
 def iter_sigma(sigma_src, J_it, S, mode="scaled"):
@@ -81,7 +90,7 @@ def scan_iterated(q, J_src, sigma_src, rg, K, Om, alphas, phi, progress=None, **
     lam = np.clip(lam, 0.0, None)
     norm_s = kw.get("s_norm", "paper")
     for i, a in enumerate(alphas):
-        steps = iterate(q, J_src, sigma_src, rg, K, Om, a, phi, **kw)
+        steps = iterate(q, J_src, sigma_src, rg, K, Om, a, phi, **dict(kw, verbose=False))
         last = [st for st in steps if st.kind in ("iter", "zero")][-1]
         f = last.f
         fpos = np.clip(f, 0.0, None)
@@ -100,15 +109,32 @@ def scan_iterated(q, J_src, sigma_src, rg, K, Om, alphas, phi, progress=None, **
 
 
 def iterate(q, J_src, sigma_src, rg, K, Om, alpha, phi, n_iter=4, n_avg=4, n_cycles=3,
-            tol=0.0, s_norm="paper", sigma_mode="scaled", average=True, progress=None):
-    """Итерационная процедура; возвращает список шагов IterStep (шаг 0 — нулевое приближение)."""
+            tol=0.0, s_norm="paper", sigma_mode="scaled", average=True, progress=None, verbose=True):
+    """Итерационная процедура; возвращает список шагов IterStep (шаг 0 — нулевое приближение).
+
+    verbose=False — для перебора (диапазоны при выборе с интерференцией, все alpha сетки): в журнал идёт одна
+    строка DEBUG на вызов, а не каждый шаг."""
     q = np.asarray(q, dtype=float)
     J_src = np.asarray(J_src, dtype=float)
     sigma_src = np.asarray(sigma_src, dtype=float)
     steps = []
+    where = "сетка %d узлов, %.4g … %.4g нм" % (np.size(rg), rg[0], rg[-1])
+    if verbose:
+        LOG.info("итерации [КС2022]: phi = %g, alpha = %.4g, %s; %d циклов по %d шагов, усреднение последних %d: %s; "
+                 "остановка при delta < %g; структурный фактор: %s; погрешности I_iter: %s (%s)",
+                 phi, alpha, where, n_cycles, n_iter, n_avg, "да" if average else "нет", tol, s_norm, sigma_mode,
+                 SIGMA_NOTES.get(sigma_mode, "?"))
+        if sigma_mode in ("source", "sqrt"):
+            LOG.warning("погрешности I_iter = «%s»: %s", sigma_mode, SIGMA_NOTES[sigma_mode])
+        if phi > 0.3 and not average:
+            LOG.warning("phi = %g > 0.3 без промежуточного усреднения: по статье 2022 года решения тогда колеблются "
+                        "вокруг верного и не сходятся к нему — включите усреднение", phi)
+        if s_norm != "paper":
+            LOG.info("структурный фактор «%s» (как в SAXSEV 2.x): S дополнительно делится на среднее по пяти последним "
+                     "q — в статье этого нет", s_norm)
 
     def srm_step(J, sigma):
-        return SRM(K, J, sigma, Om).solve(alpha)
+        return SRM(K, J, sigma, Om, label="итерации, " + where).solve(alpha)
 
     s0 = srm_step(J_src, sigma_src)
     st = IterStep()
@@ -135,17 +161,50 @@ def iterate(q, J_src, sigma_src, rg, K, Om, alpha, phi, n_iter=4, n_avg=4, n_cyc
             steps.append(st)
             cycle_f.append(s.fpos)
             f_cur = s.fpos
+            if verbose:
+                j_min = int(np.argmin(S))
+                LOG.info("шаг %d: S от %.4g (q = %.4g нм^-1) до %.4g; погрешности I_iter %s; Phi = %.4g; "
+                         "delta к предыдущему %.3g%%; max f_+ = %.4g", number, S[j_min], q[j_min], S.max(),
+                         _log.fmt_range(sig_it), s.phi, 100 * st.delta_prev, s.fpos.max())
+                if S[j_min] < 0.1:
+                    _log.limited(LOG, "S<0.1", "шаг %d: S(q) падает до %.3g при q = %.4g нм^-1 — сильная интерференция; "
+                                 "I_iter = I/S там больше I в %.0f раз вместе с шумом, эти точки решают Rg_max",
+                                 number, S[j_min], q[j_min], 1.0 / S[j_min])
+            if not np.all(np.isfinite(J_it)):
+                LOG.warning("шаг %d (%s): I_iter содержит нечисла (%d точек) — S(q) не конечен", number, where,
+                            int(np.count_nonzero(~np.isfinite(J_it))))
             if progress is not None:
                 progress(number, total)
             if tol > 0 and st.delta_prev < tol:
+                if verbose:
+                    LOG.info("итерации остановлены на шаге %d: delta = %.3g%% < %g%%", number, 100 * st.delta_prev,
+                             100 * tol)
                 return steps
         if average and len(cycle_f) >= 1:
             f_avg = np.mean(cycle_f[-int(n_avg):], axis=0)
             st = IterStep()
             st.number, st.kind = number, "average"
+            # S, I_iter, погрешности и Delta f записи берутся от последнего шага (упрощение; по среднему f новый S
+            # считается в начале следующего цикла)
             st.f, st.fpos, st.df = f_avg, f_avg, steps[-1].df
             st.S, st.J, st.sigma, st.phi = steps[-1].S, steps[-1].J, steps[-1].sigma, np.nan
             st.delta_prev = rel_deviation(rg, f_cur, f_avg)
             steps.append(st)
             f_cur = f_avg
+            if verbose:
+                LOG.info("усреднение последних %d шагов (после шага %d): delta к последнему шагу %.3g%%; S, I_iter и "
+                         "Delta f этой записи взяты от последнего шага", min(int(n_avg), len(cycle_f)), number,
+                         100 * st.delta_prev)
+    last = [x.delta_prev for x in steps if x.kind == "iter"]
+    if verbose and len(last) >= 2:
+        if last[-1] > 0.05:
+            LOG.warning("итерации не сошлись: delta последнего шага к предыдущему %.3g%% (> 5%%); результат "
+                        "итераций сомнителен — увеличьте число циклов или проверьте phi, сетку и alpha",
+                        100 * last[-1])
+        elif last[-1] > last[-2]:
+            LOG.info("delta последнего шага (%.3g%%) больше предыдущего (%.3g%%): решения колеблются", 100 * last[-1],
+                     100 * last[-2])
+    if not verbose:
+        LOG.debug("итерации (%s, alpha = %.4g, погрешности %s): %d записей, delta последнего шага %.3g%%", where,
+                  alpha, sigma_mode, len(steps), 100 * (last[-1] if last else np.nan))
     return steps

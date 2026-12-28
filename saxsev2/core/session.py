@@ -23,7 +23,10 @@ from .iterative import iterate, iter_sigma
 from .interference import autoselect_interference
 from .shapes import SHAPES, SHAPE_NAMES
 from .legacy import kernel_legacy
+from . import log as _log
 from .. import __version__
+
+LOG = _log.get("session")
 
 
 class Session(object):
@@ -49,12 +52,27 @@ class Session(object):
     # ------------------------------------------------------------ данные
     def note(self, text):
         self.log.append("%s  %s" % (datetime.datetime.now().strftime("%H:%M:%S"), text))
+        LOG.info(text)
 
     def load_data(self, path, q_units="nm"):
-        self.data = load_data(path, q_units)
+        try:
+            self.data = load_data(path, q_units)
+        except Exception:
+            LOG.exception("не удалось прочитать файл данных %s", path)
+            raise
         self.true_f = None
         self.reset_results()
-        self.note("загружены данные %s: %d точек" % (self.data.name, self.data.q.size))
+        d = self.data
+        self.note("загружены данные %s (%s): %d точек, q = %s нм^-1, I = %s, S = %s" % (
+            d.name, path, d.q.size, _log.fmt_range(d.q), _log.fmt_range(d.I), _log.fmt_range(d.sigma)))
+        if not d.sigma_given:
+            LOG.warning("СПОРНО: в файле нет столбца погрешностей — взято S = sqrt|I| (соглашение статьи 2012 года для "
+                        "счёта фотонов). Если интенсивность в относительных единицах, такие S не имеют смысла: Phi и "
+                        "условие Phi ~ 1 тогда сдвигаются на неизвестный множитель")
+        if d.note:
+            LOG.warning("данные: %s", d.note)
+        rel = d.sigma / d.I
+        LOG.info("относительная погрешность S/I: %s (медиана %.3g)", _log.fmt_range(rel), float(np.median(rel)))
         return self.data
 
     def make_demo(self, model="sz2012", params=None, shape="ell", eps=1.0, phi=0.0, noise_k=1.0, seed=0,
@@ -108,6 +126,9 @@ class Session(object):
             self.cfg.set("iterative", "phi", str(float(phi)))
         if changed:
             self.reset_results()
+        LOG.info("форма частиц: %s, eps = %g; интерференция: %s%s", SHAPE_NAMES[shape], eps,
+                 "учитывается" if interference else "нет",
+                 (", phi = %s" % self.cfg.get("iterative", "phi")) if interference else "")
 
     # ------------------------------------------------------------ настройки
     def rg_range(self):
@@ -312,7 +333,13 @@ class Session(object):
         with io.open(path, "w", encoding="utf-8") as fh:
             self.cfg.write(fh)
         written.append(path)
-        self.note("сохранено в %s: %d файлов" % (folder, len(written)))
+        self.note("сохранено в %s: %d файлов (%s) и журнал.txt" % (
+            folder, len(written), ", ".join(os.path.basename(x) for x in written)))
+        path = os.path.join(folder, "журнал.txt")
+        with io.open(path, "w", encoding="utf-8") as fh:
+            fh.write("# журнал этого запуска SAXSEV %s (полный журнал: %s)\n" % (__version__, _log.path() or "—"))
+            fh.write(_log.session_text())
+        written.append(path)
         return written
 
     def report_text(self):
@@ -322,6 +349,8 @@ class Session(object):
                  "Данные: %s, %d точек, q = %.4g ... %.4g нм^-1" % (d.name, d.q.size, d.q.min(), d.q.max())]
         if d.note:
             lines.append("  " + d.note)
+        lines.append("Журнал (ошибки, предупреждения, спорные места): %s; строки этого запуска — журнал.txt" % (
+            _log.path() or "файл не открыт"))
         lines += ["Форма частиц: %s, eps = %g" % (SHAPE_NAMES[self.shape], self.eps),
                   "Интегрирование по Rg: %s" % QUAD_NAMES.get(self.selection_kwargs()["quad"], ""),
                   "Сетка: %s, Rg = %.4g ... %.4g нм" % (g.label, g.rg[0], g.rg[-1]),

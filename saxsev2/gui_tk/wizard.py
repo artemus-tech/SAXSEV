@@ -28,6 +28,9 @@ from ..core.session import Session                                           # n
 from ..core.shapes import SHAPES, SHAPE_NAMES                                # noqa: E402
 from ..core.grids import QUAD_METHODS, QUAD_NAMES                            # noqa: E402
 from ..core import config as CFG                                             # noqa: E402
+from ..core import log as _log                                               # noqa: E402
+
+LOG = _log.get("gui")
 
 STEPS = (("data", "1. Данные"), ("shape", "2. Форма частиц"), ("range", "3. Сетка и настройки"),
          ("auto", "4. Автовыбор сетки и α"), ("result", "5. Результат"), ("iter", "6. Итерации"),
@@ -47,6 +50,23 @@ _ASCII = (("Φ₊", "Phi+"), ("Φ", "Phi"), ("α", "alpha"), ("Δ", "Delta"), ("
           ("ε", "eps"), ("σ", "sigma"), ("β", "beta"), ("₊", "+"), ("₀", "0"), ("⁻¹", "^-1"), ("²", "^2"),
           ("³", "^3"), ("√", "sqrt"), ("≈", "~"), ("±", "+-"), ("·", "*"), ("Å", "A"), ("–", "-"), ("…", "..."),
           ("≤", "<="), ("≥", ">="))
+
+
+def show_error(title, message, **kw):
+    """Сообщение об ошибке в окне — и та же строка в журнал."""
+    LOG.error("%s: %s", title, message)
+    return messagebox.showerror(title, message, **kw)
+
+
+def open_path(path):
+    """Открыть файл программой по умолчанию (PDF — просмотрщиком, журнал — блокнотом)."""
+    import subprocess
+    if sys.platform.startswith("win"):
+        os.startfile(path)                                             # noqa: Windows
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", path])
+    else:
+        subprocess.Popen(["xdg-open", path])
 
 
 def to_ascii(text):
@@ -143,7 +163,7 @@ class StepData(Step):
         try:
             self.s.load_data(path, self.units.get())
         except Exception as exc:
-            messagebox.showerror("Чтение данных", str(exc))
+            show_error("Чтение данных", str(exc))
             return
         self.refresh()
         self.app.status("Загружено: %s" % os.path.basename(path))
@@ -212,7 +232,7 @@ class DemoDialog(tk.Toplevel):
                                        int(ffloat(v["seed"], "номер варианта", 0)), ffloat(v["qmin"], "q_min", 1e-4),
                                        ffloat(v["qmax"], "q_max", 1e-3), int(ffloat(v["nq"], "число точек", 10, 5000)))
         except Exception as exc:
-            messagebox.showerror("Демо", str(exc), parent=self)
+            show_error("Демо", str(exc), parent=self)
             return
         # подставить форму и интерференцию в шаг 2
         st = self.app.steps["shape"]
@@ -295,7 +315,7 @@ class StepShape(Step):
             self.s.set_shape(self.shape.get(), eps, self.inter.get(), phi)
             self.s.cfg.set("iterative", "reselect", CFG.RESELECT_KEYS[max(0, self.resel.current())])
         except Exception as exc:
-            messagebox.showerror("Форма частиц", str(exc))
+            show_error("Форма частиц", str(exc))
             return False
         return True
 
@@ -410,7 +430,7 @@ class StepRange(Step):
         try:
             self.apply()
         except Exception as exc:
-            messagebox.showerror("Настройки", str(exc))
+            show_error("Настройки", str(exc))
             return False
         return True
 
@@ -418,7 +438,7 @@ class StepRange(Step):
         try:
             self.apply()
         except Exception as exc:
-            messagebox.showerror("Настройки", str(exc))
+            show_error("Настройки", str(exc))
             return
         path = filedialog.asksaveasfilename(title="Файл настроек", defaultextension=".ini",
                                             initialfile="saxsev2.ini", filetypes=[("INI", "*.ini")])
@@ -518,7 +538,7 @@ class StepAuto(Step):
         try:
             a = ffloat(self.alpha_var.get(), "α", 1e-30, 1e30)
         except ValueError as exc:
-            messagebox.showerror("α", str(exc))
+            show_error("α", str(exc))
             return
         self.s.set_alpha(a)
         self.app.status("α задано вручную: %.4g" % a)
@@ -634,7 +654,7 @@ class StepIter(Step):
             c.set("iterative", "s_norm", "paper" if self.snorm.current() == 0 else "tail5")
             c.set("iterative", "sigma_mode", CFG.SIGMA_MODE_KEYS[self.smode.current()])
         except ValueError as exc:
-            messagebox.showerror("Итерации", str(exc))
+            show_error("Итерации", str(exc))
             return
         self.run_btn.state(["disabled"])
         self.app.run_task(lambda prog: self.s.run_iterations(progress=prog), self.done, "Итерации")
@@ -686,7 +706,7 @@ class StepSave(Step):
                         st.plot.fig.savefig(p, dpi=200)
                         files.append(p)
         except Exception as exc:
-            messagebox.showerror("Сохранение", str(exc))
+            show_error("Сохранение", str(exc))
             return
         self.out.delete("1.0", tk.END)
         self.out.insert(tk.END, "Сохранено:\n" + "\n".join(files) + "\n\n" + self.s.report_text())
@@ -697,6 +717,9 @@ class StepSave(Step):
 class App(tk.Tk):
     def __init__(self, ini_path=None):
         tk.Tk.__init__(self)
+        _log.setup()
+        LOG.info("окно мастера (tkinter) открыто; настройки: %s", ini_path or "по умолчанию")
+        self.report_callback_exception = self._callback_error
         self._set_fonts()
         self.title("SAXSEV %s — мастер восстановления распределения по радиусам инерции" % __version__)
         self.geometry("1280x860")
@@ -729,6 +752,7 @@ class App(tk.Tk):
         self.prog.pack(side=tk.LEFT, padx=10)
         self.stat = ttk.Label(bottom, text="Готово.")
         self.stat.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        ttk.Button(bottom, text="Журнал", command=self.open_log).pack(side=tk.RIGHT, padx=(4, 0))
         classes = dict(data=StepData, shape=StepShape, range=StepRange, auto=StepAuto, result=StepResult,
                        iter=StepIter, save=StepSave)
         self.steps = {}
@@ -739,6 +763,22 @@ class App(tk.Tk):
         self.greek = self._greek_ok()
         self.show(0)
         self.busy = False
+
+    def _callback_error(self, exc, val, tb):
+        """Ошибка в обработчике кнопки: полный текст — в журнал, коротко — в окно."""
+        text = "".join(traceback.format_exception(exc, val, tb))
+        LOG.error("ошибка в окне:\n%s", text)
+        messagebox.showerror("Ошибка", "%s\n\nПолный текст — в журнале: %s" % (val, _log.path() or "—"))
+
+    def open_log(self):
+        p = _log.path()
+        if not p or not os.path.exists(p):
+            show_error("Журнал", "Файл журнала не открыт (нет прав на запись ни рядом с программой, ни в домашней папке).")
+            return
+        try:
+            open_path(p)
+        except Exception as exc:
+            show_error("Журнал", "Не удалось открыть %s: %s" % (p, exc))
 
     def _set_fonts(self):
         """Шрифт, в котором есть греческие буквы и нижние индексы (alpha, Phi, Phi_+)."""
@@ -837,7 +877,9 @@ class App(tk.Tk):
             try:
                 self.q.put(("done", func(progress)))
             except Exception:
-                self.q.put(("error", traceback.format_exc()))
+                tb = traceback.format_exc()
+                LOG.error("ошибка расчёта «%s»:\n%s", title, tb)
+                self.q.put(("error", tb))
 
         threading.Thread(target=work, daemon=True).start()
         self._poll(on_done, title)
@@ -858,7 +900,8 @@ class App(tk.Tk):
                     return
                 else:
                     self.busy = False
-                    messagebox.showerror(title, "Ошибка расчёта:\n" + msg[1][-1500:])
+                    messagebox.showerror(title, "Ошибка расчёта (полный текст — в журнале %s):\n" % (
+                        _log.path() or "—") + msg[1][-1500:])
                     self.status("Ошибка: " + title)
                     for st in self.steps.values():
                         if hasattr(st, "run_btn"):
@@ -870,6 +913,12 @@ class App(tk.Tk):
 
 
 def main(ini_path=None):
+    _log.setup()
+
+    def hook(exc, val, tb):
+        LOG.critical("необработанная ошибка:\n%s", "".join(traceback.format_exception(exc, val, tb)))
+        sys.__excepthook__(exc, val, tb)
+    sys.excepthook = hook
     if ini_path is None:
         for cand in (os.path.join(os.getcwd(), "saxsev2.ini"),
                      os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "saxsev2.ini")):

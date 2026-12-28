@@ -130,3 +130,6 @@ dmypy.json
 
 # SAXSEV 3: working files of the tests
 saxsev2/tests/**/.cache/
+
+# журнал SAXSEV 3
+saxsev3.log*
