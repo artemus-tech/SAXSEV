@@ -1,0 +1,1136 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  10pt,
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+  \setmainfont[]{DejaVu Serif}
+  \setsansfont[]{DejaVu Sans}
+  \setmonofont[]{DejaVu Sans Mono}
+  \setmathfont[]{DejaVu Math TeX Gyre}
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage[a4paper,margin=18mm]{geometry}
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\ifLuaTeX
+\usepackage[bidi=basic]{babel}
+\else
+\usepackage[bidi=default]{babel}
+\fi
+\babelprovide[main,import]{russian}
+\ifPDFTeX
+\else
+\babelfont{rm}[]{DejaVu Serif}
+\fi
+% get rid of language-specific shorthands (see #6817):
+\let\LanguageShortHands\languageshorthands
+\def\languageshorthands#1{}
+
+\let\sxunderscore\_
+\renewcommand{\_}{\sxunderscore\allowbreak}
+\setlength{\emergencystretch}{3em}
+\ifLuaTeX
+  \usepackage{selnolig}  % disable illegal ligatures
+\fi
+\IfFileExists{bookmark.sty}{\usepackage{bookmark}}{\usepackage{hyperref}}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Формуляр SAXSEV 3: метод Кучко--Смирнова и сравнение с IFT Хансена},
+  pdflang={ru},
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={blue},
+  pdfcreator={LaTeX via pandoc}}
+
+\title{Формуляр SAXSEV 3: метод Кучко--Смирнова и сравнение с IFT
+Хансена}
+\author{}
+\date{28 декабря 2026 г. · справка программы SAXSEV 3 (кнопка «Справка»,
+F1)}
+
+\begin{document}
+\maketitle
+
+\renewcommand*\contentsname{Содержание}
+{
+\hypersetup{linkcolor=}
+\setcounter{tocdepth}{3}
+\tableofcontents
+}
+\section{Как читать}
+
+Формуляр сопоставляет каждую формулу метода Кучко--Смирнова с местом в
+коде новой SAXSEV (пакет \texttt{saxsev2}) и показывает, чем ядро метода
+отличается от ядра непрямого преобразования Фурье (IFT) Хансена и куда в
+методе встраивается выбор верхнего края Rg\_max.
+
+\begin{itemize}
+\tightlist
+\item
+  Номера формул (1)--(37) --- из статьи {[}КС2012{]}: Кучко А. В.,
+  Смирнов А. В. Наносистемы: физика, химия, математика, 2012, 3(3), с.
+  76--91. Номера с пометкой «2015» --- из {[}КС2015{]} (SAXSEV 2.1,
+  Научно-технический вестник ИТМО, 2015, 15(2), с. 267--274), с пометкой
+  «2022» --- из {[}КС2022{]} (Nanosystems, 2022, 13(1), p.~62--70).
+\item
+  Справа от формулы --- файл и функция пакета \texttt{saxsev2/core}, где
+  она посчитана.
+\item
+  Одна буква --- одна величина во всём документе. Где в статьях одна
+  буква занята дважды, здесь она заменена, и замена названа: погрешность
+  точки --- σ\_j (в статье 2012 года S\_j), структурный фактор --- Ψ(q)
+  (в статье 2022 года S(q)), коэффициент удельной поверхности --- ζ(ε)
+  (в статье K\_ft(ε)), Φ для f₊ --- Φ₊ (в статье 2012 года Φ₀).
+\item
+  Распределение, которое выдаёт программа, --- f₊: решение f, в котором
+  отрицательные значения заменены нулями. Удельная поверхность и её
+  погрешность считаются по нему.
+\end{itemize}
+
+\section{Обозначения}
+
+Каждая буква ниже значит одно и то же во всех разделах. Единицы --- те,
+в которых считает программа: q в нм⁻¹, Rg в нм.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1277}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4255}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1064}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3404}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Символ
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Что это
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Единицы
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Где в коде
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+q, q\_j & модуль вектора рассеяния, j-я точка данных (j = 1\ldots N) &
+нм⁻¹ & \texttt{dataio.load\_data} \\
+J\_j & измеренная интенсивность в точке q\_j & отн. ед. &
+\texttt{Data.I} \\
+σ\_j & среднеквадратичная погрешность J\_j (в статье 2012 г. S\_j) &
+отн. ед. & \texttt{Data.sigma} \\
+I(q), I\_j & интенсивность, рассчитанная по распределению & отн. ед. &
+\texttt{Solution.I} \\
+Rg & радиус инерции частицы & нм & --- \\
+Rg\_1 \ldots{} Rg\_M & узлы сетки по Rg; Rg\_min = Rg\_1, Rg\_max =
+Rg\_M & нм & \texttt{grids.make\_grid} \\
+M, N & число узлов сетки и число точек данных & --- & --- \\
+f(Rg), f\_i & функция распределения объёмов частиц по Rg и её значения в
+узлах & 1/нм & \texttt{Solution.f} \\
+f₊ & f, в которой отрицательные значения заменены нулями & 1/нм &
+\texttt{Solution.fpos} \\
+ε & коэффициент анизометрии частицы & --- & \texttt{Session.eps} \\
+c(ε) & характерный размер частицы, делённый на Rg (табл. 1 статьи) & ---
+& \texttt{shapes.qfactor} \\
+V(Rg) & объём частицы; v(ε) = V/Rg³ & нм³ & \texttt{shapes.volume},
+\texttt{shapes.vfactor} \\
+Q & безразмерный аргумент форм-фактора, Q = q·Rg·c(ε) & --- &
+\texttt{kernel.kernel} \\
+F(Q) & нормированная интенсивность рассеяния одной частицей, F(0) = 1 &
+--- & \texttt{shapes.formfactor} \\
+K\_\{j,i\} & ядро: вклад узла i в интенсивность в точке j & нм³ &
+\texttt{kernel.kernel} \\
+C\_i & коэффициенты формулы трапеций (9) & нм &
+\texttt{grids.trap\_weights} \\
+s\_i(Rg), s(Rg) & базисный кубический сплайн узла i и сплайн через
+значения f\_i & --- & \texttt{grids.spline\_basis} \\
+W\_i, U\_i & интегралы ∫ s\_i dRg и ∫ s\_i/Rg dRg & нм, --- &
+\texttt{grids.quad\_weights} \\
+D, Ω & матрица вторых разностей (14) и матрица регуляризации (15) & ---
+& \texttt{srm.second\_difference\_matrix}, \texttt{srm.omega\_matrix} \\
+B, a & B = KᵀΣ⁻²K и a = KᵀΣ⁻²J из (12), Σ = diag(σ\_j) & --- &
+\texttt{SRM.B}, \texttt{SRM.g} \\
+α & параметр регуляризации & --- & \texttt{srm.alpha\_grid} \\
+Φ, Φ₊ & оценочная функция (24) для f и для f₊ (в статье 2012 г. Φ₀) &
+--- & \texttt{Solution.phi}, \texttt{Solution.phi\_pos} \\
+χ² & сумма квадратов нормированных невязок, χ² = N·Φ & --- &
+\texttt{evidence.log\_evidence} \\
+X & квадратичная форма (25), мера кривизны решения & --- &
+\texttt{Solution.X} \\
+τ(α) & наклон d lg X / d lg α (для перегиба по Глаттеру) & --- &
+\texttt{inflection.log\_derivatives} \\
+δ & относительное отклонение (32) найденного распределения от исходного
+& \% & \texttt{grids.rel\_deviation} \\
+ζ(ε) & коэффициент удельной поверхности (35), табл. 3 (в статье
+K\_ft(ε)) & --- & \texttt{surface.k\_surface} \\
+S\_уд & удельная поверхность (36) & нм⁻¹ &
+\texttt{surface.specific\_surface} \\
+φ & объёмная доля частиц (2022) & --- & \texttt{{[}iterative{]}\ phi} \\
+Ψ(q) & структурный фактор (2022, (6); в статье S(q)) & --- &
+\texttt{py\_vrij.structure\_factor} \\
+I₀(q) & интенсивность без интерференции (2022) & отн. ед. &
+\texttt{py\_vrij.py\_intensity} \\
+R, n(R) & радиус шара R = √(5/3)·Rg и распределение шаров по числу & нм,
+1/нм & \texttt{py\_vrij.number\_distribution} \\
+ϑ(ε) & верхняя оценка наибольшего поперечника частицы в единицах Rg, ϑ =
+2c(ε)·max(1, ε) & --- & \texttt{kernel.gauss\_counts} \\
+p(r), r, D\_max & у Хансена: функция распределения расстояний,
+расстояние, наибольший размер частицы & ---, нм, нм & --- \\
+N\_g & число хорошо определённых данными параметров (у Хансена и Маккея
+--- γ) & --- & \texttt{evidence} \\
+\end{longtable}
+
+\section{Уравнение и ядро метода}
+
+Интенсивность рассеяния полидисперсной системой частиц одной формы ---
+интеграл по радиусу инерции (7):
+
+\[
+I(q) = \tilde A \int_{Rg_{min}}^{Rg_{max}} f(Rg)\, F\big(q\,Rg\,c(\varepsilon)\big)\, V(Rg,\varepsilon)\, dRg
+\]
+
+Ã --- постоянная (контраст, геометрия съёмки); программа берёт Ã = 1,
+поэтому f получается в единицах данных. f --- доля объёма частиц,
+приходящаяся на единичный интервал Rg.
+
+Размер частицы и её объём через Rg (табл. 1 статьи,
+\texttt{shapes.qfactor}, \texttt{shapes.vfactor}):
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Форма
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Размеры
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+c(ε)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+v(ε) = V/Rg³
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+эллипсоид вращения & полуоси a, a, εa; a = c·Rg & √(5/(2+ε²)) &
+(4π/3)·ε·c³ \\
+прямой цилиндр & диаметр D, высота εD; D = c·Rg & √(24/(3+2ε²)) &
+(π/4)·ε·c³ \\
+параллелепипед & стороны a, a, εa; a = c·Rg & √(12/(2+ε²)) & ε·c³ \\
+\end{longtable}
+
+Форм-фактор F нормирован (F(0) = 1) и зависит только от Q = q·Rg·c(ε)
+(формулы (2)--(4), усреднение по ориентации; x --- косинус угла между
+осью частицы и вектором рассеяния):
+
+\[
+F_{ell}(Q) = \int_0^1 \Phi_s^2\!\left(Q\sqrt{1 + x^2(\varepsilon^2-1)}\right) dx, \qquad \Phi_s(t) = \frac{3(\sin t - t\cos t)}{t^3}
+\]
+
+\[
+F_{cyl}(Q) = \int_0^1 \left[\frac{2J_1(\tfrac{Q}{2}\sqrt{1-x^2})}{\tfrac{Q}{2}\sqrt{1-x^2}}\right]^2 \left[\frac{\sin(\tfrac{\varepsilon Q x}{2})}{\tfrac{\varepsilon Q x}{2}}\right]^2 dx
+\]
+
+\[
+F_{par}(Q) = \frac{2}{\pi}\int_0^1\! dx \int_0^{\pi/2}\! dy\; \mathrm{sinc}^2\!\big(\tfrac{\varepsilon Q x}{2}\big)\, \mathrm{sinc}^2\!\big(\tfrac{Q}{2}\sqrt{1-x^2}\cos y\big)\, \mathrm{sinc}^2\!\big(\tfrac{Q}{2}\sqrt{1-x^2}\sin y\big), \quad \mathrm{sinc}\,t = \frac{\sin t}{t}
+\]
+
+Как считается в коде:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{shapes.formfactor\_direct} --- интеграл по ориентации
+  квадратурой Гаусса--Лежандра, число узлов растёт с Q: 48 +
+  1,5·Q·max(1, ε); у параллелепипеда внутренний интеграл по y сначала
+  записан в таблицу.
+\item
+  \texttt{shapes.FormFactorTable} --- F один раз записан в таблицу по Q
+  с шагом 0,05. Хранится G(Q) = F(Q)·(1+Q²)²: эта величина ограничена и
+  при больших Q, где F убывает как Q⁻⁴, поэтому кубический сплайн по
+  таблице ошибается не больше чем на 3·10⁻⁶ от G во всём диапазоне.
+\item
+  В старой программе F считался для каждой точки заново
+  (\texttt{single\_body.py}, scipy quad/dblquad); у параллелепипеда
+  допуск dblquad 1,49·10⁻³ давал ошибку интенсивности до 1,9\%. Этот
+  расчёт оставлен для сравнения: \texttt{core/legacy.py}, настройка
+  \texttt{{[}kernel{]}\ mode\ =\ legacy}.
+\end{itemize}
+
+Дискретизация (8): интеграл заменяется суммой по узлам сетки.
+
+\[
+I_j = \sum_{i=1}^{M} K_{j,i}\, f_i , \qquad j = 1 \dots N
+\]
+
+Ядро K\_\{j,i\} --- вклад узла i в интенсивность в точке q\_j; как
+именно он считается (трапеции или сплайн), --- в следующем разделе.
+Диапазон по умолчанию, как в старой программе
+(\texttt{autoselect.default\_range}): Rg\_min = 0,5·Rg\_B(q\_max),
+Rg\_max = 1,5·Rg\_B(q\_min), где Rg\_B(q) = π/(q·√(5/3)) --- радиус
+инерции шара, у которого q·R = π.
+
+\section{Интегрирование по Rg: трапеции и сплайн}
+
+По умолчанию интегралы по Rg считаются через кубический сплайн: на
+модели статьи 2012 года это уменьшает ошибку модельной интенсивности в
+40 раз в худшей точке и в 10⁴ раз в типичной. Способ выбирается в
+настройках:
+\texttt{{[}quadrature{]}\ method\ =\ spline\ \textbar{}\ trap}.
+
+\textbf{Трапеции} (9) --- как в старой программе
+(\texttt{res\_vfdf.\_\_coef\_eval}):
+
+\[
+K_{j,i} = V(Rg_i)\, F\big(q_j Rg_i c(\varepsilon)\big)\, C_i, \quad C_1 = \tfrac{Rg_2-Rg_1}{2},\; C_i = \tfrac{Rg_{i+1}-Rg_{i-1}}{2},\; C_M = \tfrac{Rg_M-Rg_{M-1}}{2}
+\]
+
+В \texttt{cast.custom\_trapezoid\_coef} старой программы вес C\_M был
+равен нулю; в ядре он был верным, ошибка портила только погрешность
+удельной поверхности. Код: \texttt{grids.trap\_weights},
+\texttt{kernel.kernel(quad="trap")}.
+
+\textbf{Кубический сплайн.} Между узлами f --- естественный кубический
+сплайн через значения f\_i (вторая производная на концах равна нулю: это
+самая гладкая кривая через узлы в смысле ∫(f″)² dRg --- того же
+интеграла, который ограничивает регуляризация (13)). Сплайн линейно
+зависит от f\_i, поэтому интеграл берётся точно и даёт ядро:
+
+\[
+s(Rg) = \sum_{i=1}^{M} f_i\, s_i(Rg), \qquad K_{j,i} = \int_{Rg_1}^{Rg_M} s_i(Rg)\, V(Rg)\, F\big(q_j Rg\, c(\varepsilon)\big)\, dRg
+\]
+
+s\_i --- базисный сплайн узла i: сплайн через 1 в узле i и 0 в остальных
+узлах. Интеграл на каждом отрезке {[}Rg\_k, Rg\_\{k+1\}{]} длины h\_k
+считается квадратурой Гаусса--Лежандра из n\_k точек:
+
+\[
+n_k = 8 + \tfrac12\, \vartheta(\varepsilon)\, q_{max}\, h_k, \qquad \vartheta(\varepsilon) = 2c(\varepsilon)\max(1,\varepsilon)
+\]
+
+ϑ·q·h --- верхняя оценка набега фазы F на отрезке, ϑ·Rg --- оценка
+наибольшего поперечника частицы. Удвоение n\_k меняет ядро не больше чем
+на 5·10⁻¹¹ от его наибольшего элемента (3 формы, ε = 0,2--5, сетки
+0,61--182,5 нм). Код: \texttt{grids.spline\_basis},
+\texttt{grids.gauss\_points}, \texttt{kernel.gauss\_counts},
+\texttt{kernel.kernel(quad="spline")}.
+
+Те же коэффициенты дают и другие интегралы по Rg: ∫ s dRg = Σ W\_i f\_i,
+∫ s/Rg dRg = Σ U\_i f\_i (\texttt{grids.quad\_weights}); для трапеций
+W\_i = C\_i и U\_i = C\_i/Rg\_i.
+
+Ошибка модельной интенсивности K·f относительно точного интеграла (7)
+того же распределения (30), в единицах погрешности точки σ = √I; сетка
+логарифмическая 1,2--48,1 нм:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Сетка
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Трапеции: худшая точка
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Трапеции: медиана
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Сплайн: худшая точка
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Сплайн: медиана
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+M = 40 & 0,89--0,95σ & 0,07--0,14σ & 0,022σ & 8·10⁻⁶σ \\
+M = 80 & 0,22--0,23σ & 0,002--0,005σ & 0,007σ & 7·10⁻⁷σ \\
+\end{longtable}
+
+Диапазон значений --- по трём формам при ε = 1
+(\texttt{tests/kernel\_convergence}, проверка 26.12.2026).
+
+\section{Метод статистической регуляризации}
+
+Решение при заданном α --- линейная система (20)--(22); всё остальное
+(Δf, Φ, Φ₊, X, IMPMIN) считается по этому решению в
+\texttt{srm.SRM.solve}.
+
+Данные входят через матрицу B и вектор a (12), σ\_j --- погрешность
+точки:
+
+\[
+B_{i,t} = \sum_{j=1}^{N} \frac{K_{j,i} K_{j,t}}{\sigma_j^2}, \qquad a_i = \sum_{j=1}^{N} \frac{K_{j,i} J_j}{\sigma_j^2}
+\]
+
+Регуляризация --- интеграл квадрата второй производной (13), дискретно
+(14)--(15). D --- вторые разности на неравном шаге, h\_k = Rg\_\{k+1\} −
+Rg\_k, k = 1\ldots M−2; C′ --- коэффициенты трапеций на внутренних
+узлах:
+
+\[
+\begin{gathered}
+D_{k,k} = \frac{2}{(h_k+h_{k+1})h_k},\quad D_{k,k+1} = -\frac{2}{h_k h_{k+1}},\quad D_{k,k+2} = \frac{2}{(h_k+h_{k+1})h_{k+1}},\\
+\Omega_{i,t} = \sum_{m=1}^{M-2} D_{m,i} D_{m,t} C'_m
+\end{gathered}
+\]
+
+Код: \texttt{srm.second\_difference\_matrix},
+\texttt{srm.omega\_matrix}. Ω совпадает с \texttt{cast.gen\_hessian}
+старой программы до 10⁻¹⁶.
+
+Наиболее вероятное решение (22) и его неопределённость (23):
+
+\[
+f^{\alpha} = (B + \alpha\Omega)^{-1} a, \qquad \Delta f_k^{\alpha} = \sqrt{\big[(B + \alpha\Omega)^{-1}\big]_{k,k}}
+\]
+
+Обратная матрица --- через разложение Холецкого
+(\texttt{SRM.\_inverse}); если оно не проходит --- обычное обращение
+\texttt{np.linalg.inv}, а если матрица вырождена и оно тоже падает ---
+псевдообратная \texttt{np.linalg.pinv(…,\ hermitian=True)}. Третий путь
+понадобился на Python 3.14 (numpy 2.x): при самых малых α сетки (до
+10⁻¹⁰) B + αΩ вырождена в машинной точности, и \texttt{inv} останавливал
+весь автовыбор с «Singular matrix» (демо с интерференцией, погрешности
+\texttt{scaled}); старый numpy на Python 3.8 возвращал там бессмысленное
+решение без ошибки. Решение при таких α так же бессмысленно, но расчёт
+идёт дальше; где Холецкий или \texttt{inv} работают, ничего не меняется.
+Каждый запасной путь пишется в журнал: всегда строкой DEBUG, а
+предупреждением с диапазоном α --- первые 30 раз за запуск.
+
+Показатели при каждом α (\texttt{SRM.solve}, \texttt{SRM.scan}):
+
+\[
+\Phi(\alpha) = \frac1N \sum_{j=1}^{N} \frac{(I_j^{\alpha} - J_j)^2}{\sigma_j^2}, \qquad I^{\alpha} = K f^{\alpha} \quad (24)
+\]
+
+\[
+X(\alpha) = \sum_{i,t} \Omega_{i,t}\, f_i^{\alpha} f_t^{\alpha} \quad (25), \qquad \Phi_+(\alpha) = \Phi \text{ для } f_+ = \max(f^{\alpha}, 0) \quad (27)
+\]
+
+\[
+\begin{gathered}
+IMPMIN = \frac{\Phi_+ - \Phi}{\Phi} \quad (2015,\ (9)),\\
+ERRDEV = \frac{N_{err}}{N},\ N_{err} = \#\{\, j : |I_j^{\alpha} - J_j| > k\,\sigma_j \,\} \quad (2015,\ (10))
+\end{gathered}
+\]
+
+\begin{itemize}
+\tightlist
+\item
+  X считается через собственные числа λ и векторы v матрицы Ω: X = Σ
+  λ·(vᵀf)². При больших α прямое произведение fᵀΩf теряет точность, а
+  эта запись --- нет.
+\item
+  IMPMIN --- левая часть условия (26) статьи 2012 года без модуля. В
+  старой программе стояли корни из Φ, делитель N−1 и σ =
+  √\textbar J\textbar; здесь --- по формуле (9) статьи 2015 года.
+\item
+  ERRDEV: k = 2 по умолчанию (\texttt{{[}errdev{]}\ k}; в статье ---
+  «удвоенное (утроенное)»).
+\item
+  Шесть критериев Свергуна (DISCRP, OSCIL, STABIL, SYSDEV, POSITIV,
+  VALCEN) и TOTAL в новой программе не считаются.
+\end{itemize}
+
+\section{Автовыбор сетки и α}
+
+Сетка и α выбираются по трём условиям слайда «Критерии правильности
+выбора сетки радиусов гирации» (раздел 4 статьи 2012 года): Φ ≈ 1 и есть
+перегиб; Φ₊ ≈ Φ; у X(α) есть перегиб --- по Глаттеру
+\href{https://doi.org/10.1107/s0021889877013879}{Glatter 1977}. Код:
+\texttt{autoselect.autoselect}.
+
+\textbf{Перегиб X по Глаттеру} (\texttt{inflection.find\_inflection}).
+На графике lg X против lg α оптимальное α --- точка, где кривая самая
+пологая, рядом с началом резкого роста Φ. По шагам:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Наклон τ(α) = d lg X / d lg α --- центральные разности по сетке α (10
+  значений на декаду, \texttt{{[}alpha{]}\ per\_decade}).
+\item
+  Кандидаты --- локальные минимумы \textbar τ\textbar. Чёткость
+  кандидата = p / (\textbar τ\textbar{} + p), где p --- глубина минимума
+  относительно соседних склонов (prominence). 1 --- ровная полка между
+  крутыми участками, около 0 --- перегиб едва заметен.
+\item
+  Начало резкого роста Φ --- первое α, где d lg Φ / d lg α ≥ 0,5 в двух
+  точках подряд (\texttt{{[}selection{]}\ rise\_slope}).
+\item
+  Берётся кандидат с наибольшим α не правее начала роста Φ; положение
+  уточняется параболой по трём точкам \textbar τ\textbar.
+\item
+  Минимумов нет --- берётся «плечо»: точка левее начала роста Φ (в
+  пределах двух декад), где вторая производная lg X ближе всего к нулю;
+  чёткость 0, программа предупреждает.
+\item
+  Точки, где X \textless{} 10⁻¹³·max X, не рассматриваются: там X ---
+  шум округления.
+\end{enumerate}
+
+\textbf{Годна ли сетка} (\texttt{autoselect.judge}) --- все четыре
+условия в точке перегиба:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2167}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3167}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Условие
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+По умолчанию
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Настройка
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+перегиб X найден (не «плечо») & --- & --- \\
+Φ ≈ 1 & 0,5 ≤ Φ ≤ 2 & \texttt{{[}selection{]}\ phi\_min,\ phi\_max} \\
+отрицательные значения f несущественны & IMPMIN ≤ 0,05 &
+\texttt{{[}selection{]}\ impmin\_max} \\
+распределение умещается в диапазон & f₊ на краях ≤ 5\% максимума &
+\texttt{{[}selection{]}\ edge\_frac} \\
+\end{longtable}
+
+\textbf{Перебор.} Сначала выбирается диапазон {[}Rg\_min, Rg\_max{]}
+внутри диапазона по умолчанию: Rg\_min растёт шагом ×1,25, Rg\_max
+убывает шагом ×1,1, отношение Rg\_max/Rg\_min ≥ 4; на каждой паре ---
+логарифмическая сетка из 40 узлов
+(\texttt{autoselect.range\_candidates}, около 470 пар). Затем в
+выбранном диапазоне перебираются расстановки узлов (логарифмическая,
+равномерная, степенные Rg = Rg\_min + (Rg\_max − Rg\_min)·t\^{}p, p =
+0,5; 0,75; 1,5; 2; 3) и M = 40, 60, 80.
+
+\textbf{Выбор} (\texttt{autoselect.choose\_layout},
+\texttt{autoselect.choose}). Диапазон --- среди годных с самым чётким
+перегибом (у всех пар одно M). Сетка в выбранном диапазоне: если годна
+хотя бы одна логарифмическая сетка, выбор идёт только среди
+логарифмических, иначе среди всех расстановок; из годных берётся сетка с
+наибольшим M, при равном M --- с более чётким перегибом (чёткости,
+различающиеся не больше чем на 0,02, считаются равными), затем Φ ближе к
+1. На 225 модельных наборах это правило даёт медиану δ 3,6 \% против 4,2
+\% у правила «все расстановки, самый чёткий перегиб, при равенстве
+меньше M». Другие варианты задаются в настройках:
+\texttt{{[}grid{]}\ layout\_rule} (\texttt{all}, \texttt{log\_only}) и
+\texttt{{[}selection{]}\ prefer} (\texttt{clarity}).
+
+\textbf{Если годных нет} --- сетка с наименьшей мерой нарушений
+(\texttt{judge}, поле violation), и программа предупреждает:
+
+\[
+\begin{gathered}
+v = \big|\ln\Phi - \ln[\Phi_{min},\Phi_{max}]\big| + \lg\!\Big(1 + \frac{\max(0,\ IMPMIN - IMPMIN_{max})}{IMPMIN_{max}}\Big)\\
++ 10\max(0,\ e - e_{max}) + 0{,}5\,[\text{нет перегиба}]
+\end{gathered}
+\]
+
+первое слагаемое --- на сколько ln Φ вышел за отрезок, e --- доля f₊ на
+краю. IMPMIN --- в логарифме: иначе значение 10⁶ перевешивало бы все
+остальные условия. На 225 модельных наборах это правило убрало выборы с
+ошибкой 100--290\% при шуме ×3 и не изменило ни одного выбора там, где
+годные сетки есть.
+
+\section{Удельная поверхность}
+
+Удельная поверхность и её погрешность считаются по f₊
+(\texttt{surface.specific\_surface}); в погрешности восстановлен
+множитель ζ(ε), которого нет в напечатанной формуле (37) и в
+\texttt{surface\_area.py}.
+
+Для одной частицы отношение поверхности к объёму обратно пропорционально
+Rg (35), коэффициент --- из табл. 3 (\texttt{surface.k\_surface}; c =
+c(ε) из таблицы размеров выше):
+
+\[
+\begin{gathered}
+\zeta_{ell}(\varepsilon) = \frac{3}{2\varepsilon c}\Big[1 + \frac{\varepsilon^2}{\sqrt{1-\varepsilon^2}}\ln\frac{1+\sqrt{1-\varepsilon^2}}{\varepsilon}\Big]\ (\varepsilon<1),\\
+\frac{3}{2\varepsilon c}\Big[1 + \frac{\varepsilon^2}{\sqrt{\varepsilon^2-1}}\arcsin\frac{\sqrt{\varepsilon^2-1}}{\varepsilon}\Big]\ (\varepsilon>1), \quad \frac{3}{c}\ (\varepsilon=1)
+\end{gathered}
+\]
+
+\[
+\zeta_{cyl}(\varepsilon) = \zeta_{par}(\varepsilon) = \frac{2(2\varepsilon+1)}{\varepsilon\, c(\varepsilon)} \quad (c \text{ — свой для каждой формы})
+\]
+
+Удельная поверхность распределения (36) и её погрешность (37):
+
+\[
+S_{\text{уд}} = \zeta(\varepsilon)\,\frac{\int f_+/Rg\; dRg}{\int f_+\, dRg} \approx \zeta(\varepsilon)\,\frac{A_1}{A_0}, \qquad A_0 = \sum_i W_i f_{+,i}, \quad A_1 = \sum_i U_i f_{+,i}
+\]
+
+\[
+\Delta S_{\text{уд}} = \sqrt{\sum_{k=1}^{M}\Big(\frac{\partial S_{\text{уд}}}{\partial f_k}\,\Delta f_k\Big)^2}, \qquad \frac{\partial S_{\text{уд}}}{\partial f_k} = \zeta(\varepsilon)\,\frac{U_k A_0 - W_k A_1}{A_0^2}\ \text{при } f_k > 0, \qquad 0\ \text{при } f_k \le 0
+\]
+
+\begin{itemize}
+\tightlist
+\item
+  W\_i и U\_i --- коэффициенты интегралов ∫ f dRg и ∫ f/Rg dRg тем же
+  способом, что и ядро; для трапеций W\_i = C\_i и U\_i = C\_i/Rg\_i, и
+  формула совпадает с (37), умноженной на ζ(ε).
+\item
+  В узлах, где f\_k ≤ 0, f₊ = 0, и малое изменение f\_k её не меняет,
+  поэтому производная там равна нулю.
+\item
+  В \texttt{surface\_area.py} старой программы было три ошибки: не было
+  множителя ζ(ε), сумма начиналась со второго узла, вес C\_M последнего
+  узла был равен нулю (\texttt{cast.custom\_trapezoid\_coef}).
+\item
+  Единицы: при Rg в нм S\_уд выходит в нм⁻¹; умножение на 1000 даёт
+  м²/см³.
+\end{itemize}
+
+\section{Итерационный метод для шаров с интерференцией}
+
+При объёмной доле частиц φ больше 10\% интерференция искажает
+интенсивность при малых q, и распределение восстанавливается итерациями
+{[}КС2022{]}: на каждом шаге по текущему f₊ считается структурный фактор
+Ψ(q), исходная интенсивность делится на него, и по исправленной
+интенсивности снова решается (22). Код: \texttt{iterative.iterate}.
+
+Шаг итерации i (формулы (6)--(7) статьи 2022 года):
+
+\[
+\Psi^{(i)}(q) = \frac{I^{(i)}(q)}{I_0^{(i)}(q)}, \qquad J^{(i)}_{iter,j} = \frac{J_j}{\Psi^{(i)}(q_j)}, \qquad f_+^{(i+1)} = \max\!\big((B^{(i)} + \alpha\Omega)^{-1} a^{(i)},\ 0\big)
+\]
+
+\begin{itemize}
+\tightlist
+\item
+  I\^{}(i) --- интенсивность смеси твёрдых шаров с распределением
+  f₊\^{}(i) при объёмной доле φ в приближении Перкуса--Йевика (формулы
+  Врея), I₀\^{}(i) --- та же интенсивность без интерференции, в одной
+  нормировке, так что Ψ → 1 при больших q. Распределение шаров по числу:
+  R = √(5/3)·Rg, n(R) ∝ f₊(Rg)/V(R). Код:
+  \texttt{py\_vrij.number\_distribution},
+  \texttt{py\_vrij.py\_intensity}, \texttt{py\_vrij.structure\_factor}.
+\item
+  В числителе всегда исходная интенсивность J; B\^{}(i) и a\^{}(i) ---
+  по (12) с J\_iter\^{}(i) и его погрешностями.
+\item
+  Погрешности J\_iter (в статье 2022 года о них не сказано; выпадающий
+  список на шаге итераций мастера,
+  \texttt{{[}iterative{]}\ sigma\_mode}): \texttt{scaled} ---
+  σ\_j/Ψ(q\_j) (по умолчанию): погрешность делится на тот же множитель,
+  что и интенсивность, --- точный перенос; решение по J\_iter то же, что
+  подгонка исходных J с их σ моделью Ψ·I₀, и Φ ≈ 1 сохраняет смысл;
+  \texttt{source} --- σ\_j без изменений: где Ψ \textless{} 1, шум
+  J\_iter занижен в 1/Ψ раз; \texttt{sqrt} --- √J\_iter, как SAXSEV 2.1:
+  при σ\_j = √J шум занижен в 1/√Ψ раз. \texttt{source} и \texttt{sqrt}
+  помечаются в журнале «СПОРНО». Проверка (шары, распределение (30), шум
+  (31), 3 реализации шума на φ; логарифмическая сетка 1--60 нм, M = 80;
+  α --- перегиб X по исходным данным), медиана δ, \%, \texttt{scaled} /
+  \texttt{source} / \texttt{sqrt}: φ = 0,1 --- 4,52 / 4,56 / 4,39; φ =
+  0,2 --- 3,42 / 3,60 / 3,39; φ = 0,3 --- 2,47 / 31,1 / 5,01; φ = 0,4
+  --- 33,4 / 74,3 / 61,2 (на этой неподвижной сетке плохи все три; без
+  итераций --- 17,0 / 35,0 / 54,0 / 73,1).
+\item
+  Нормировка Ψ: как в статье, Ψ = I/I₀ (по умолчанию); в SAXSEV 2.x Ψ
+  ещё делилась на среднее по пяти последним точкам q
+  (\texttt{{[}iterative{]}\ s\_norm\ =\ tail5}). На модельных данных
+  статьи варианты отличаются на 1,5·10⁻⁴.
+\item
+  Цикл --- 4 шага, затем среднее четырёх последних f₊ становится началом
+  следующего цикла; циклов 3
+  (\texttt{{[}iterative{]}\ n\_iter,\ n\_avg,\ n\_cycles}).
+\item
+  Запись усреднения: f = среднее последних шагов; Ψ, J\_iter,
+  погрешности и Δf этой записи берутся от последнего шага (упрощение: Ψ
+  по самому среднему считается в начале следующего цикла). В приложении
+  saxsev сайта (saxsdb), где тот же метод написан заново, запись
+  усреднения считает Ψ, J\_iter и Φ по самому среднему, а Δf включает
+  разброс усреднённых шагов.
+\item
+  Проверка на модели статьи 2022 года: нулевой шаг совпадает с таблицей
+  1 статьи (δ = 0,86 / 9,6 / 20,3 / 31,9 / 44,2 / 57,1 / 70,6 / 84,3 /
+  98,4\% против 0,85 / 9,6 / 20 / 32 / 44 / 57 / 71 / 84 / 98\%), а
+  итерации в режиме старой программы совпадают с её выводом до 10⁻¹¹.
+\end{itemize}
+
+\textbf{Выбор сетки при интерференции}
+(\texttt{interference.autoselect\_interference},
+\texttt{{[}iterative{]}\ reselect\ =\ self}). Сетку нельзя выбирать по
+исходным данным: интерференция сдвигает распределение и сужает диапазон.
+Поэтому каждый диапазон-кандидат проверяется по своей же исправленной
+интенсивности:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Первый проход: сетка и α по исходным данным в диапазоне по умолчанию,
+  итерации, Ψ\^{}(1) и J\_c = J/Ψ\^{}(1). Он нужен только для того,
+  чтобы у каждого диапазона было стартовое α.
+\item
+  Для каждого диапазона {[}Rg\_min, Rg\_max{]} (Rg\_min шагом ×1,4,
+  Rg\_max шагом ×1,1, логарифмическая сетка из 40 узлов): α --- перегиб
+  X по J\_c; итерации при этом α от исходной интенсивности; по итоговому
+  f₊ --- свои Ψ и J\_iter; по J\_iter диапазон проверяется теми же
+  условиями, что и без интерференции.
+\item
+  Выбор диапазона: среди годных --- самый чёткий перегиб; если годных
+  нет --- ослабленные условия (IMPMIN ≤ 0,2, 1/3 ≤ Φ ≤ 3, f₊ на краю ≤
+  10\%, перегиб не обязателен); если и так нет --- наименьшая мера
+  нарушений.
+\item
+  В выбранном диапазоне --- обычный перебор расстановок узлов и M по
+  J\_iter этого диапазона, затем итерации на выбранной сетке при её α.
+  Это и есть ответ.
+\end{enumerate}
+
+Другие режимы: \texttt{two} --- два прохода (сетка по данным, итерации,
+затем автовыбор по J\_iter первого прохода), \texttt{no} --- одна сетка
+по исходным данным. Сравнение режимов --- в разделе «Модельный пример».
+
+\textbf{Сверка с приложением saxsev сайта.} Тот же метод независимо
+написан в приложении saxsev (репозиторий saxsdb, ветка
+\texttt{saxsev-iterations}, \texttt{saxsev/interference\_math.py};
+только numpy, предел 50 с). На 48 наборах (шары, четыре распределения, φ
+= 0,1--0,4, три реализации шума σ = √I) медиана δ --- 3,58\% здесь и
+4,00\% в приложении, попарная разница +0,03 п.п.; время выбора --- 19,1
+и 4,6 с (медианы). На одной сетке при одном α решения шага 0 совпадают
+до 4·10⁻⁷, итоговые --- до 5·10⁻⁴ (медиана): разница --- от квадратуры
+структурного фактора (здесь трапеции по узлам, в приложении сплайн f₊;
+на гладком f₊ из 60 узлов ошибка Ψ --- до 9,5·10⁻⁴ здесь и до 1,7·10⁻⁵
+там). Худший набор (двугорбое, φ = 0,3, шум 0) не решает ни одна
+программа: ни один диапазон не проходит условия слайда, у решения
+огромные отрицательные части (Φ₊ ≈ 4·10⁴ при Φ ≈ 1), и итерации уходят
+от ответа (здесь 82,9\%, в приложении 62,6\%). Отчёт ---
+\texttt{docs/saxsev/verification/results/interference\_check.txt}
+репозитория saxsdb.
+
+\section{Журнал и справка}
+
+Все ошибки, предупреждения и падения пишутся в журнал
+\texttt{saxsev3.log} --- рядом с программой, а если туда писать нельзя,
+в домашнюю папку; файл до 5 МБ и ещё 3 старых (код:
+\texttt{core/log.py}, \texttt{log.setup}). Кнопка «Журнал» мастера
+открывает этот файл.
+
+\begin{itemize}
+\tightlist
+\item
+  Что попадает: необработанные исключения (окна tkinter и Qt,
+  \texttt{sys.excepthook}), предупреждения Python и NumPy
+  (\texttt{logging.captureWarnings}), запасные пути обращения матрицы
+  (раздел о методе), замены Ψ ≤ 0 единицей, начало и итог каждого шага
+  итераций, выбор сетки и α, строка окружения (версии Python, NumPy,
+  ОС).
+\item
+  Спорные места помечаются словом «СПОРНО» и описываются подробно:
+  погрешности √\textbar I\textbar, когда в файле нет их столбца;
+  погрешности J\_iter \texttt{source} и \texttt{sqrt}; Ψ ≤ 0, заменённая
+  единицей; диапазон при интерференции, выбранный по ослабленным
+  условиям или по наименьшей мере нарушений; α на краю сетки α. Без
+  пометки, но предупреждением: φ \textgreater{} 0,3 без усреднения, Ψ
+  \textless{} 0,1, итерации, не сошедшиеся до 5\%, сетка или диапазон,
+  не прошедшие условия слайда.
+\item
+  Повторяющиеся предупреждения ограничены (\texttt{log.limited}: не
+  больше 20 одинаковых за запуск, у решателя --- 30), подробности
+  остаются строками DEBUG.
+\item
+  При сохранении результатов в их папку пишется \texttt{журнал.txt} ---
+  записи этого расчёта, а отчёт называет путь к общему журналу.
+\end{itemize}
+
+Кнопка «Справка (F1)» открывает этот формуляр --- файл
+\texttt{Doc/SAXSEV3\_formulary.pdf} в папке программы
+(\texttt{config.help\_pdf\_path}); если файла нет, мастер говорит об
+этом.
+
+\section{Кучко--Смирнов против Хансена: чем отличается ядро}
+
+Оба метода решают одно и то же интегральное уравнение с регуляризацией
+по второй производной, но ищут разные функции: Хансен --- распределение
+расстояний p(r) внутри частицы без предположений о форме, Кучко--Смирнов
+--- распределение объёмов частиц по размеру при заданной форме. Отсюда и
+разные ядра.
+
+\[
+\text{Хансен (IFT):}\quad I(q) = 4\pi \int_0^{D_{max}} p(r)\, \frac{\sin qr}{qr}\, dr, \qquad p(0) = 0,\ \ p(r) = 0 \text{ при } r \ge D_{max}
+\]
+
+\[
+\text{Кучко–Смирнов:}\quad I(q) = \int_{Rg_{min}}^{Rg_{max}} f(Rg)\, V(Rg)\, F\big(q\,Rg\,c(\varepsilon)\big)\, dRg
+\]
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1923}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4038}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4038}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Хансен (IFT, BIFT)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Кучко--Смирнов
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Искомая функция & p(r) --- распределение расстояний между точками
+частицы & f(Rg) --- доля объёма частиц на единицу Rg \\
+Что предполагается & частицы не взаимодействуют; форма любая & частицы
+одной формы и анизометрии ε, разного размера \\
+Ядро & 4π·sin(qr)/(qr): одно для всех задач, ограничено (≤ 4π),
+осциллирует с периодом 2π/q и медленно убывает как 1/(qr) & V·F: зависит
+от формы и ε; при q·Rg \(\ll\) 1 растёт как Rg³, при q·Rg \(\gg\) 1
+падает как Rg⁻¹q⁻⁴ (закон Порода) \\
+Границы функции & естественные: p(0) = 0 и p = 0 за D\_max --- так
+устроена геометрия & естественных нет: у распределения могут быть
+хвосты, {[}Rg\_min, Rg\_max{]} --- выбор расчётчика \\
+Регуляризация & ∫(p″)² dr (плавность, как у Глаттера) & ∫(f″)² dRg = X
+(13), (25) \\
+Выбор α & максимум вероятности данных (evidence), p(r) --- среднее по
+всем α с этим весом & условия слайда: перегиб X по Глаттеру, Φ ≈ 1,
+IMPMIN \\
+Выбор размера & D\_max --- по той же вероятности данных & {[}Rg\_min,
+Rg\_max{]} --- перебор диапазонов по условиям слайда \\
+Что получается & p(r), Rg и I(0) системы; распределения по размерам нет
+& распределение по размерам и удельная поверхность \\
+\end{longtable}
+
+Источники колонки «Хансен»:
+\href{https://doi.org/10.1107/s0021889877013879}{Glatter 1977} (ядро и
+плавность), \href{https://doi.org/10.1107/s0021889800012930}{Hansen
+2000} (not read in full: выбор α и D\_max по вероятности данных и
+усреднение по ним --- по аннотации),
+\href{https://doi.org/10.1107/s1600576721006877}{Larsen, Pedersen 2021}
+(изложение BIFT: χ² + α·∫(p″)², число хороших параметров).
+
+\textbf{Связь D\_max и Rg\_max.} Наибольший размер частицы --- диаметр
+описанной сферы, в единицах Rg:
+
+\[
+\frac{D_{max}}{Rg} = \begin{cases} 2c\,\max(1,\varepsilon) & \text{эллипсоид (шар: } 2\sqrt{5/3} \approx 2{,}58) \\ c\sqrt{1+\varepsilon^2} & \text{цилиндр} \\ c\sqrt{2+\varepsilon^2} & \text{параллелепипед} \end{cases}
+\]
+
+Для полидисперсной системы D\_max --- размер самых больших частиц,
+поэтому Rg\_max = D\_max / (D\_max/Rg): оценку D\_max из IFT можно
+перевести в верхний край сетки. Главное различие для выбора края: у p(r)
+за D\_max ничего нет, а у f(Rg) за Rg\_max может быть хвост. Слишком
+узкий диапазон отрезает частицы; слишком широкий добавляет узлы, которые
+влияют лишь на несколько самых малых q: решение там колеблется, и IMPMIN
+резко растёт.
+
+\section{Куда встраивается выбор Rg\_max}
+
+В методе Кучко--Смирнова роль D\_max играет диапазон сетки {[}Rg\_min,
+Rg\_max{]}; его можно выбирать так же, как Хансен выбирает D\_max, ---
+по вероятности данных. В новой программе основной способ --- перебор
+диапазонов по условиям слайда (раздел «Автовыбор сетки и α»);
+вероятность данных посчитана рядом для сравнения
+(\texttt{core/evidence.py}).
+
+\textbf{Вероятность данных для α и сетки.} Метод (22) записывается
+вероятностно: данные P(J \textbar{} f) ∝ exp(−χ²/2), априорное
+распределение P(f \textbar{} α) ∝ exp(−α·X/2). Наиболее вероятное f при
+данном α --- то же решение (22). Интеграл по всем f гауссов, и для
+каждой сетки и каждого α
+\href{https://doi.org/10.1162/neco.1992.4.3.415}{MacKay 1992}:
+
+\[
+\ln P(J \mid \alpha, \text{сетка}) = -\frac{\chi^2}{2} - \frac{\alpha X}{2} - \frac12 \ln\det(B + \alpha\Omega) + \frac{M-2}{2}\ln\alpha + \frac12\ln{\det}_+\Omega + \text{const}
+\]
+
+\begin{itemize}
+\tightlist
+\item
+  χ² = N·Φ и X --- при решении (22) для этого α; det₊Ω --- произведение
+  ненулевых собственных чисел Ω.
+\item
+  M − 2 --- ранг Ω: вторая производная не штрафует постоянную и линейную
+  по Rg части f, по этим двум направлениям априорное распределение
+  плоское. Поэтому сравниваются сетки с одним и тем же M; const у них
+  общая.
+\item
+  В максимуме по α выполняется α·X = N\_g, где N\_g = Σ λ\_a/(λ\_a + α)
+  --- число хорошо определённых данными параметров (λ\_a --- собственные
+  числа B относительно Ω). В среднем при этом χ² ≈ N − N\_g, то есть Φ ≈
+  1 − N\_g/N: это то же условие «Φ ≈ 1» слайда, только с поправкой на
+  число параметров.
+\item
+  Выбор диапазона: среди тех же диапазонов-кандидатов (логарифмическая
+  сетка, M = 40) берётся диапазон с наибольшим max\_α ln P, α --- в этом
+  максимуме. Хансен вместо выбора одного значения усредняет решения с
+  весом вероятности; при остром максимуме это почти одно и то же.
+\end{itemize}
+
+Код: \texttt{evidence.log\_evidence} (ln P по сетке α),
+\texttt{evidence.evidence\_summary} (максимум, его α и интеграл по ln
+α). Проверка: \texttt{tests/evidence\_range.py}.
+
+\textbf{Перенос D\_max из IFT.} Если для образца уже есть оценка D\_max
+(например, из BayesApp), верхний край задаётся как Rg\_max =
+D\_max/(D\_max/Rg) по таблице предыдущего раздела, а перебор оставляется
+только для Rg\_min и расстановки узлов.
+
+\textbf{Проверка на 36 модельных наборах.} Вероятность данных как
+единственный критерий проигрывает правилам слайда: медиана δ 6,6 \%
+против 4,2 \%. Она выбирает диапазоны уже (больше Rg\_min, меньше
+Rg\_max). Наборы: эллипсоиды ε = 1, четыре распределения, шум k = 0,3;
+1; 3, по три реализации; сравнивается только выбор диапазона на
+логарифмической сетке из 40 узлов (\texttt{tests/evidence\_range.py}).
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Шум k
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Нет годного диапазона
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Правила слайда, δ \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Вероятность (как у Хансена), δ \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Смешанный способ, δ \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Лучшее возможное из 470 диапазонов, δ \%
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+0,3 & 3 из 12 & 2,2 & 3,4 & 2,5 & 1,3 \\
+1 & 3 из 12 & 3,8 & 6,6 & 3,8 & 2,9 \\
+3 & 10 из 12 & 6,9 & 12,6 & 10,5 & 5,3 \\
+все 36 (медиана) & 16 из 36 & 4,2 & 6,6 & 4,0 & 2,9 \\
+все 36 (худший набор) & --- & 33,0 & 19,5 & 19,5 & 9,4 \\
+\end{longtable}
+
+Смешанный способ: из диапазонов, прошедших условия слайда, берётся
+диапазон с наибольшей ln P и α по Глаттеру; если годных нет --- диапазон
+и α по ln P. Он снижает медиану и худший случай, но хуже правил слайда в
+20 наборах из 36. Вероятность выигрывает только при k = 3, когда годных
+диапазонов нет: у узкого и двугорбого распределений (8,8 \% и 15,2 \%
+против 16,5 \% и 32,9 \%); у широкого она проигрывает (11,4 \% против
+4,5 \%). Поэтому в программе диапазон выбирают правила слайда, а
+вероятность данных оставлена для сравнения.
+
+\section{Модельный пример как в статье 2012 года}
+
+На 225 модельных наборах автовыбор даёт медиану δ 3,6 \% против 5,5 \% у
+фиксированной сетки статьи и точнее неё в 184 наборах. Данные: точная
+интенсивность (7) для эллипсоида, цилиндра и параллелепипеда (ε = 1),
+100 точек q = 0,02--2 нм⁻¹, шум (31) S = k·√I; распределения --- (30) с
+n = 5, β = 0,4 нм⁻¹, узкое, широкое и двугорбое, по 5 реализаций шума (у
+распределения статьи при k = 1 --- 20). Скрипт
+\texttt{tests/autoselect\_2012.py}, таблицы и рисунок ---
+\texttt{tests/results/}.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Шум k
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Наборов
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Автовыбор, медиана δ, \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Сетка статьи (лог., M = 80, 1--60 нм), \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Лучшее возможное, \%
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+0,3 & 60 & 2,4 & 4,0 & 1,4 \\
+1 & 105 & 3,5 & 5,5 & 2,4 \\
+3 & 60 & 7,4 & 34,9 & 4,8 \\
+все & 225 & 3,6 & 5,5 & 2,5 \\
+\end{longtable}
+
+«Лучшее возможное» --- наименьшее δ среди всех перебранных сеток и всех
+α. У распределения статьи при k = 0,3 сетка статьи точнее (1,5 \% против
+2,4 \%). При k = 3 ни один диапазон не проходит условия слайда в 44
+наборах из 60; у узкого и двугорбого распределений медиана δ автовыбора
+19,3 \% и 34,2 \% (у сетки статьи 35,9 \% и 36,9 \%).
+
+Шары с интерференцией (12 наборов, φ = 0,1--0,4, итерационный метод):
+медиана δ 4,0 \%, худший набор 12,5 \%; старая схема в два прохода даёт
+179 \% и 784 \% (\texttt{tests/interference\_select.py}).
+
+\section{Rg\_max по Хансену: проверки}
+
+Потолок Rg\_max по вероятности Хансена перед выбором по слайду точности
+не прибавляет; при интерференции потолок по границе 99\% итерационного
+Хансена убирает худшие случаи и вдвое ускоряет выбор. Схема ---
+предложение владельца (27.12.2026): Rg\_max подобрать, как Хансен
+(приложение bift сайта: p = 0 на концах, гладкость, P(D\_max) данных,
+усреднение по α), дальше --- всё как сейчас в этом диапазоне. Скрипты
+\texttt{hansen\_ceiling.py}, \texttt{hansen\_iter.py} и отчёты --- в
+\texttt{docs/saxsev/verification/} репозитория saxsdb.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.4615}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1346}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1346}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1346}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1346}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Проверка
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Без потолка
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Пик P(Rg\_max)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Граница 95\%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Граница 99\%
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+225 наборов без интерференции: медиана δ, \% & 3,45 & 4,73 & 3,56 &
+3,48 \\
+то же, p90 δ, \% & 20,15 & 20,89 & 26,94 & 27,32 \\
+потолок режет настоящее распределение, наборов из 225 & --- & 4 & 0 &
+0 \\
+время выбора, с (медиана) & 2,83 & 1,31 & 1,37 & 1,42 \\
+48 наборов с интерференцией, выбор SAXSEV 3: медиана δ, \% & 3,58 & 4,55
+& --- & 3,31 \\
+то же, худший δ, \% & 82,9 & 19,0 & --- & 28,3 \\
+то же, время выбора, с (медиана) & 19,4 & 8,3 & --- & 9,3 \\
+\end{longtable}
+
+При интерференции потолок берётся из Хансена внутри итераций (BIFT
+вместо решения методом статистической регуляризации, погрешности
+\texttt{scaled}): по исходным данным пик P(Rg\_max) режет распределение
+в 16 наборах из 48, внутри итераций --- ни в одном (пик / конец
+распределения 1,11--1,15). С погрешностями \texttt{source} и
+\texttt{sqrt} при φ ≥ 0,3 Rg\_max завышается до 1,9--2,4 конца. Медиана
+δ среднего f BIFT после итераций: \texttt{scaled} 3,55\%,
+\texttt{source} 4,38\%, \texttt{sqrt} 5,97\% (без итераций 40,6\%). В
+программу потолок пока не встроен --- решать владельцу.
+
+\section{Литература}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  {[}КС2012{]} Кучко А. В., Смирнов А. В. Расчёт функции распределения
+  объёмов наночастиц и удельной поверхности методом статистической
+  регуляризации из индикатрисы рентгеновского малоуглового рассеяния.
+  Наносистемы: физика, химия, математика, 2012, 3(3), с. 76--91.
+\item
+  {[}КС2015{]} Кучко А. В., Смирнов А. В. SAXSEV 2.1 ---
+  кроссплатформенное приложение для анализа данных рентгеновского
+  малоуглового рассеяния от полидисперсных систем. Научно-технический
+  вестник ИТМО, 2015, 15(2), с. 267--274.
+\item
+  {[}КС2022{]} Kuchko A. V., Smirnov A. V. Iterative method of
+  reconstructing the size distribution function of spherical
+  nanoparticles based on the intensity of the small-angle X-ray
+  scattering including the interference contribution to the intensity.
+  Nanosystems: Phys. Chem. Math., 2022, 13(1), 62--70.
+  \href{https://doi.org/10.17586/2220-8054-2022-13-1-62-70}{Kuchko,
+  Smirnov 2022}
+\item
+  Glatter O. A new method for the evaluation of small-angle scattering
+  data. J. Appl. Cryst., 1977, 10, 415--421.
+  \href{https://doi.org/10.1107/s0021889877013879}{Glatter 1977}
+\item
+  Svergun D. I. Determination of the regularization parameter in
+  indirect-transform methods using perceptual criteria. J. Appl. Cryst.,
+  1992, 25, 495--503.
+  \href{https://doi.org/10.1107/s0021889892001663}{Svergun 1992}
+\item
+  Hansen S. Bayesian estimation of hyperparameters for indirect Fourier
+  transformation in small-angle scattering. J. Appl. Cryst., 2000, 33,
+  1415--1421. \href{https://doi.org/10.1107/s0021889800012930}{Hansen
+  2000} (not read in full)
+\item
+  MacKay D. J. C. Bayesian interpolation. Neural Computation, 1992,
+  4(3), 415--447.
+  \href{https://doi.org/10.1162/neco.1992.4.3.415}{MacKay 1992}
+\item
+  Larsen A. H., Pedersen M. C. Experimental noise in small-angle
+  scattering can be assessed using the Bayesian indirect Fourier
+  transformation. J. Appl. Cryst., 2021.
+  \href{https://doi.org/10.1107/s1600576721006877}{Larsen, Pedersen
+  2021}
+\item
+  Vrij A. Light scattering of a concentrated multicomponent system of
+  hard spheres in the Percus--Yevick approximation. J. Chem. Phys.,
+  1978, 69, 1742. \href{https://doi.org/10.1063/1.436750}{Vrij 1978};
+  Vrij A. Mixtures of hard spheres in the Percus--Yevick approximation.
+  Light scattering at finite angles. J. Chem. Phys., 1979, 71, 3267.
+  \href{https://doi.org/10.1063/1.438756}{Vrij 1979} --- формулы
+  интенсивности смеси твёрдых шаров для \texttt{py\_vrij.py}.
+\end{enumerate}
+
+\end{document}
