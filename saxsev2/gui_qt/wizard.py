@@ -790,6 +790,10 @@ class App(QtWidgets.QMainWindow):
         bottom.addWidget(self.next_btn)
         bottom.addWidget(self.prog)
         bottom.addWidget(self.stat, 1)
+        self.help_btn = QtWidgets.QPushButton("Справка (F1)")
+        self.help_btn.clicked.connect(self.open_help)
+        bottom.addWidget(self.help_btn)
+        QtWidgets.QShortcut(QtGui.QKeySequence("F1"), self, activated=self.open_help)
         self.log_btn = QtWidgets.QPushButton("Журнал")
         self.log_btn.clicked.connect(self.open_log)
         bottom.addWidget(self.log_btn)
@@ -833,6 +837,18 @@ class App(QtWidgets.QMainWindow):
 
     def status(self, text):
         self.stat.setText(text)
+
+    def open_help(self):
+        """Справка — формуляр SAXSEV 3 (PDF): формулы, места в коде и проверки."""
+        p = CFG.help_pdf_path()
+        if not os.path.exists(p):
+            error(self, "Справка", "Файл справки не найден: %s\nСкачайте репозиторий целиком (в нём папка Doc)." % p)
+            return
+        LOG.info("справка: открыт %s", p)
+        try:
+            open_path(p)
+        except Exception as exc:
+            error(self, "Справка", "Не удалось открыть %s: %s\nОткройте файл вручную." % (p, exc))
 
     def open_log(self):
         p = _log.path()
