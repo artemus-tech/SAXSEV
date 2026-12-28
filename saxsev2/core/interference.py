@@ -14,7 +14,7 @@
        alpha — перегиб X по I_c;
        итерации при этом alpha от исходной интенсивности (как в iterate);
        по итоговому f_+ — свой структурный фактор S и своя исправленная интенсивность
-       I_iter = I_src/S с погрешностями, как в итерациях (sigma_mode);
+       I_iter = I_src/S с погрешностями, как в итерациях (sigma_mode, iterative.iter_sigma);
        по I_iter диапазон судится теми же условиями, что и без интерференции (judge):
        перегиб X, Phi ~ 1, IMPMIN, f_+ у краёв диапазона;
   3) выбор диапазона: среди годных — самый чёткий перегиб; если годных нет — условия ослабляются
@@ -31,7 +31,7 @@ import numpy as np
 from .autoselect import (autoselect, GridResult, evaluate_grid, judge, choose, range_candidates,
                          AutoResult)
 from .grids import make_grid, grid_label
-from .iterative import iterate
+from .iterative import iterate, iter_sigma
 from .py_vrij import structure_factor
 
 
@@ -44,7 +44,7 @@ class InterferenceResult(object):
 def _corrected(q, J_src, sigma_src, rg, fpos, phi, s_norm, sigma_mode):
     S = structure_factor(q, rg, fpos, phi, norm=s_norm) if np.any(fpos > 0) else np.ones_like(q)
     J = J_src / S
-    sig = sigma_src / S if sigma_mode == "scaled" else np.sqrt(np.abs(J))
+    sig = iter_sigma(sigma_src, J, S, sigma_mode)
     return S, J, sig
 
 
@@ -58,7 +58,7 @@ def autoselect_interference(q, J_src, sigma_src, shape, eps, rg_min, rg_max, phi
     errdev_k, quad)."""
     iter_kw = dict(iter_kw or {})
     s_norm = iter_kw.get("s_norm", "paper")
-    sigma_mode = iter_kw.get("sigma_mode", "sqrt")
+    sigma_mode = iter_kw.get("sigma_mode", "scaled")
     q = np.asarray(q, dtype=float)
     J_src = np.asarray(J_src, dtype=float)
     sigma_src = np.asarray(sigma_src, dtype=float)
