@@ -127,3 +127,6 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# SAXSEV 3: working files of the tests
+saxsev2/tests/**/.cache/
