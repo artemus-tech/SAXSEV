@@ -753,6 +753,8 @@ class App(tk.Tk):
         self.stat = ttk.Label(bottom, text="Готово.")
         self.stat.pack(side=tk.LEFT, fill=tk.X, expand=True)
         ttk.Button(bottom, text="Журнал", command=self.open_log).pack(side=tk.RIGHT, padx=(4, 0))
+        ttk.Button(bottom, text="Справка (F1)", command=self.open_help).pack(side=tk.RIGHT, padx=(4, 0))
+        self.bind("<F1>", lambda e: self.open_help())
         classes = dict(data=StepData, shape=StepShape, range=StepRange, auto=StepAuto, result=StepResult,
                        iter=StepIter, save=StepSave)
         self.steps = {}
@@ -769,6 +771,18 @@ class App(tk.Tk):
         text = "".join(traceback.format_exception(exc, val, tb))
         LOG.error("ошибка в окне:\n%s", text)
         messagebox.showerror("Ошибка", "%s\n\nПолный текст — в журнале: %s" % (val, _log.path() or "—"))
+
+    def open_help(self):
+        """Справка — формуляр SAXSEV 3 (PDF): формулы, места в коде и проверки."""
+        p = CFG.help_pdf_path()
+        if not os.path.exists(p):
+            show_error("Справка", "Файл справки не найден: %s\nСкачайте репозиторий целиком (в нём папка Doc)." % p)
+            return
+        LOG.info("справка: открыт %s", p)
+        try:
+            open_path(p)
+        except Exception as exc:
+            show_error("Справка", "Не удалось открыть %s: %s\nОткройте файл вручную." % (p, exc))
 
     def open_log(self):
         p = _log.path()

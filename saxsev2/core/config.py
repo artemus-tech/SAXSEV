@@ -97,6 +97,16 @@ mode = accurate
 """
 
 
+# справка (кнопка «Справка», F1): формуляр — все формулы, места в коде, где они посчитаны, и проверки
+HELP_PDF = ("Doc", "SAXSEV3_formulary.pdf")
+
+
+def help_pdf_path():
+    """Путь к PDF справки: папка Doc в папке программы (там, где лежит пакет saxsev2)."""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return os.path.join(root, *HELP_PDF)
+
+
 # способы выбора сетки при интерференции ([iterative] reselect) и их названия в мастере
 LAYOUT_RULE_KEYS = ("log_first", "all", "log_only")
 LAYOUT_RULE_TEXT = ("сначала логарифмические, другие — если ни одна логарифмическая не прошла",
