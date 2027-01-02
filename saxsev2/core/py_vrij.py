@@ -14,6 +14,9 @@ import numpy as np
 
 from .shapes import amp_sphere
 from .grids import quad_weights
+from . import log as _log
+
+LOG = _log.get("py_vrij")
 
 SQRT53 = np.sqrt(5.0 / 3.0)
 
@@ -94,5 +97,11 @@ def structure_factor(q, rg, f, phi, quad="trap", norm="paper"):
         S = S / np.mean(S[-5:])
     elif norm != "paper":
         raise ValueError("norm должен быть 'paper' или 'tail5'")
-    S = np.where(S <= 0, 1.0, S)
+    bad = ~(S > 0)                                     # S <= 0 или нечисло
+    if np.any(bad):
+        _log.limited(LOG, "S<=0", "структурный фактор: S <= 0 или не число в %d точках (q = %s нм^-1, phi = %g) — "
+                     "заменено единицей, как в SAXSEV 2.x. СПОРНО: в этих точках интерференция просто не учитывается; "
+                     "обычно причина — странное f (несколько узлов, резкие пики) на ранних шагах итераций",
+                     int(np.count_nonzero(bad)), _log.fmt_range(np.asarray(q, dtype=float)[bad]), phi)
+    S = np.where(bad, 1.0, S)
     return S
