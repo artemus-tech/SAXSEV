@@ -20,6 +20,9 @@ import numpy as np
 from scipy.linalg import cho_factor, cho_solve, LinAlgError
 
 from .grids import trap_weights
+from . import log as _log
+
+LOG = _log.get("srm")
 
 
 def second_difference_matrix(rg):
@@ -63,12 +66,19 @@ class Solution(object):
 class SRM(object):
     """Решатель для одного набора данных и одного ядра."""
 
-    def __init__(self, K, J, sigma, Om, errdev_k=2.0):
+    def __init__(self, K, J, sigma, Om, errdev_k=2.0, label=""):
         self.K = np.asarray(K, dtype=float)
         self.J = np.asarray(J, dtype=float)
         self.sigma = np.asarray(sigma, dtype=float)
+        self.label = label or ("M = %d" % self.K.shape[1])
         if np.any(~np.isfinite(self.sigma)) or np.any(self.sigma <= 0):
+            bad = np.flatnonzero(~np.isfinite(self.sigma) | (self.sigma <= 0))
+            LOG.error("решатель (%s): погрешности S_j должны быть положительными числами; неположительных или "
+                      "бесконечных — %d (номера точек %s%s)", self.label, bad.size, list(bad[:10]),
+                      " …" if bad.size > 10 else "")
             raise ValueError("погрешности S_j должны быть положительными числами")
+        self._fallbacks = {"chol": [], "pinv": []}     # alpha, при которых Холецкий не прошёл / взята pinv
+        self._in_scan = False
         self.Om = np.asarray(Om, dtype=float)
         self.N = self.J.size
         self.M = self.K.shape[1]
@@ -89,6 +99,7 @@ class SRM(object):
             c = cho_factor(A, lower=False, check_finite=False)
             return cho_solve(c, self._eye, check_finite=False)
         except (LinAlgError, ValueError):
+            self._fallbacks["chol"].append(alpha)
             try:
                 return np.linalg.inv(A)
             except LinAlgError:
@@ -96,7 +107,25 @@ class SRM(object):
                 # возвращают здесь из inv бессмысленное решение, новые (Python 3.14) останавливают
                 # весь расчёт; псевдообратная даёт такое же бессмысленное решение без остановки,
                 # и перебор alpha идёт дальше. Где inv работает, ничего не меняется.
+                self._fallbacks["pinv"].append(alpha)
                 return np.linalg.pinv(A, hermitian=True)
+
+    def _report_fallbacks(self, n_alpha):
+        """Записать в журнал, при каких alpha матрица B + alpha*Omega оказалась не положительно определённой."""
+        ch, pv = self._fallbacks["chol"], self._fallbacks["pinv"]
+        if ch:
+            msg = ("решатель (%s): при %d из %d значений alpha (%s) матрица B + alpha*Omega не положительно определена "
+                   "в машинной точности — разложение Холецкого не прошло, взята обычная обратная матрица%s. Обычно это "
+                   "самые малые alpha, где решение и так не годится (данные описаны «слишком хорошо», X огромна); если "
+                   "такие alpha попадут в выбор — результат сомнителен."
+                   % (self.label, len(ch), n_alpha, _log.fmt_range(ch),
+                      ("; при %d из них вырождена и она (%s) — взята псевдообратная, решение там численно бессмысленно"
+                       % (len(pv), _log.fmt_range(pv))) if pv else ""))
+            LOG.debug(msg)                                   # все случаи — подробно, на уровне DEBUG
+            # на уровне WARNING — первые 30 (в переборах их сотни, иначе журнал не прочесть)
+            _log.limited(LOG, "решатель: матрица не положительно определена" + (" (одно alpha)" if n_alpha == 1 else ""),
+                         "%s", msg, limit=30)
+        self._fallbacks = {"chol": [], "pinv": []}
 
     def solve(self, alpha):
         """Решение и все показатели при данном alpha."""
@@ -118,6 +147,8 @@ class SRM(object):
         s.errdev = float(np.count_nonzero(np.abs(r) > self.errdev_k) / self.N)
         nf = np.linalg.norm(s.f)
         s.positiv = float(np.linalg.norm(s.fpos) / nf) if nf > 0 else 1.0
+        if not self._in_scan and self._fallbacks["chol"]:
+            self._report_fallbacks(1)                       # отдельное решение (итерации, выбранное alpha)
         return s
 
     def scan(self, alphas, keep_f=False):
@@ -129,11 +160,16 @@ class SRM(object):
         if keep_f:
             out["f"] = np.empty((alphas.size, self.M))
             out["df"] = np.empty((alphas.size, self.M))
-        for i, a in enumerate(alphas):
-            s = self.solve(a)
-            for k in keys:
-                out[k][i] = getattr(s, k)
-            if keep_f:
-                out["f"][i] = s.f
-                out["df"][i] = s.df
+        self._in_scan = True
+        try:
+            for i, a in enumerate(alphas):
+                s = self.solve(a)
+                for k in keys:
+                    out[k][i] = getattr(s, k)
+                if keep_f:
+                    out["f"][i] = s.f
+                    out["df"][i] = s.df
+        finally:
+            self._in_scan = False
+            self._report_fallbacks(alphas.size)
         return out

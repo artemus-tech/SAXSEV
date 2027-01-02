@@ -11,7 +11,7 @@ import os
 import sys
 import traceback
 
-from PyQt5 import QtCore, QtWidgets
+from PyQt5 import QtCore, QtGui, QtWidgets
 
 import matplotlib
 try:
@@ -27,6 +27,9 @@ from ..core.shapes import SHAPES, SHAPE_NAMES
 from ..core.grids import QUAD_METHODS, QUAD_NAMES
 from ..core.autoselect import default_range
 from ..core import config as CFG
+from ..core import log as _log
+
+LOG = _log.get("gui")
 
 STEPS = (("data", "1. Данные"), ("shape", "2. Форма частиц"), ("range", "3. Сетка и настройки"),
          ("auto", "4. Автовыбор сетки и α"), ("result", "5. Результат"), ("iter", "6. Итерации"),
@@ -50,11 +53,20 @@ def ffloat(text, name, lo=None, hi=None):
 
 
 def error(parent, title, text):
+    """Сообщение об ошибке в окне — и та же строка в журнал."""
+    LOG.error("%s: %s", title, text)
     QtWidgets.QMessageBox.critical(parent, title, text)
 
 
 def warn(parent, title, text):
+    LOG.warning("%s: %s", title, text)
     QtWidgets.QMessageBox.warning(parent, title, text)
+
+
+def open_path(path):
+    """Открыть файл программой по умолчанию (PDF — просмотрщиком, журнал — блокнотом)."""
+    if not QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(path)):
+        raise OSError("программа для этого файла не найдена")
 
 
 class PlotPanel(QtWidgets.QWidget):
@@ -85,7 +97,9 @@ class Worker(QtCore.QThread):
             res = self.func(lambda i, n, label="": self.progress.emit(int(i), int(n), str(label)))
             self.finished_ok.emit(res)
         except Exception:
-            self.failed.emit(traceback.format_exc())
+            tb = traceback.format_exc()
+            LOG.error("ошибка расчёта:\n%s", tb)
+            self.failed.emit(tb)
 
 
 class Step(QtWidgets.QWidget):
@@ -734,6 +748,8 @@ class StepSave(Step):
 class App(QtWidgets.QMainWindow):
     def __init__(self, ini_path=None):
         QtWidgets.QMainWindow.__init__(self)
+        _log.setup()
+        LOG.info("окно мастера (PyQt5) открыто; настройки: %s", ini_path or "по умолчанию")
         self.setWindowTitle("SAXSEV %s — мастер восстановления распределения по радиусам инерции" % __version__)
         self.resize(1300, 880)
         self.session = Session(ini_path)
@@ -774,6 +790,13 @@ class App(QtWidgets.QMainWindow):
         bottom.addWidget(self.next_btn)
         bottom.addWidget(self.prog)
         bottom.addWidget(self.stat, 1)
+        self.help_btn = QtWidgets.QPushButton("Справка (F1)")
+        self.help_btn.clicked.connect(self.open_help)
+        bottom.addWidget(self.help_btn)
+        QtWidgets.QShortcut(QtGui.QKeySequence("F1"), self, activated=self.open_help)
+        self.log_btn = QtWidgets.QPushButton("Журнал")
+        self.log_btn.clicked.connect(self.open_log)
+        bottom.addWidget(self.log_btn)
         right.addLayout(bottom)
         classes = dict(data=StepData, shape=StepShape, range=StepRange, auto=StepAuto, result=StepResult,
                        iter=StepIter, save=StepSave)
@@ -815,6 +838,28 @@ class App(QtWidgets.QMainWindow):
     def status(self, text):
         self.stat.setText(text)
 
+    def open_help(self):
+        """Справка — формуляр SAXSEV 3 (PDF): формулы, места в коде и проверки."""
+        p = CFG.help_pdf_path()
+        if not os.path.exists(p):
+            error(self, "Справка", "Файл справки не найден: %s\nСкачайте репозиторий целиком (в нём папка Doc)." % p)
+            return
+        LOG.info("справка: открыт %s", p)
+        try:
+            open_path(p)
+        except Exception as exc:
+            error(self, "Справка", "Не удалось открыть %s: %s\nОткройте файл вручную." % (p, exc))
+
+    def open_log(self):
+        p = _log.path()
+        if not p or not os.path.exists(p):
+            error(self, "Журнал", "Файл журнала не открыт (нет прав на запись ни рядом с программой, ни в домашней папке).")
+            return
+        try:
+            open_path(p)
+        except Exception as exc:
+            error(self, "Журнал", "Не удалось открыть %s: %s" % (p, exc))
+
     def run_task(self, func, on_done, title):
         self.busy = True
         self.prog.setValue(0)
@@ -833,7 +878,8 @@ class App(QtWidgets.QMainWindow):
 
         def fail(tb):
             self.busy = False
-            error(self, title, "Ошибка расчёта:\n" + tb[-1500:])
+            QtWidgets.QMessageBox.critical(self, title, "Ошибка расчёта (полный текст — в журнале %s):\n" % (
+                _log.path() or "—") + tb[-1500:])
             self.status("Ошибка: " + title)
             for st in self.steps.values():
                 if hasattr(st, "run_btn"):
@@ -846,6 +892,12 @@ class App(QtWidgets.QMainWindow):
 
 
 def main(ini_path=None):
+    _log.setup()
+
+    def hook(exc, val, tb):
+        LOG.critical("необработанная ошибка:\n%s", "".join(traceback.format_exception(exc, val, tb)))
+        sys.__excepthook__(exc, val, tb)
+    sys.excepthook = hook
     if ini_path is None:
         for cand in (os.path.join(os.getcwd(), "saxsev2.ini"),
                      os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "saxsev2.ini")):
